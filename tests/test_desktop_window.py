@@ -187,11 +187,12 @@ def test_settings_are_checked_before_they_are_saved(nova, monkeypatch):
     monkeypatch.setattr(window.autostart, "set_enabled", switched.append)
     assert ask(nova, "set", key="checkins", value="less")["checkins"] == "less"
     assert ask(nova, "set", key="loud_limit", value=500)["loud_limit"] == 100
+    assert ask(nova, "set", key="volume", value=-5)["volume"] == 0
     assert ask(nova, "set", key="quiet", value=["23:00", "07:30"])["quiet"] == ["23:00", "07:30"]
     ask(nova, "set", key="autostart", value=True)
     assert switched == [True]
     before = app.load_config()
-    for key, value in (("checkins", "always"), ("loud_limit", "loud"), ("bedtime", "late"),
+    for key, value in (("checkins", "always"), ("loud_limit", "loud"), ("volume", "loud"), ("bedtime", "late"),
                        ("url", "http://elsewhere"), ("password", "x"), ("quiet", "never")):
         with pytest.raises(ValueError):
             ask(nova, "set", key=key, value=value)
@@ -380,6 +381,17 @@ def test_a_shortcut_that_fails_leaves_the_others_alive(nova):
             beat()
         assert waits.pop() == beat
     nova.pet = nova.keys = None
+
+
+def test_a_new_volume_counts_at_once_and_can_be_heard(nova):
+    said = []
+    nova.voice = SimpleNamespace(error=None, busy=False, turn=0, hush=lambda: None, say=lambda text, more: said.append((text, nova.voice.volume)))
+    ask(nova, "set", key="volume", value=25)
+    nova.voice.busy = True  # the next sentence shows it
+    ask(nova, "set", key="volume", value=30)
+    assert said == [("How's this?", 25)] and nova.voice.volume == 30
+    nova.voice.busy = False
+    nova.voice = None
 
 
 def test_when_her_voice_breaks_she_stops_moving_her_mouth(nova):

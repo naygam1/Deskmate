@@ -34,6 +34,7 @@ Open **Characters** and click **New character**, or change one that is there.
 - **Voice:** pick a ready-made one and change how high and how fast it speaks. Or click **Learn a voice from a recording** and choose
   10 to 30 seconds of one person talking, clearly and without music (MP3, M4A or WAV). It learns the voice in seconds, on your PC, and
   doesn't keep the recording. Use your own voice, or ask the person first.
+- **Too loud or too quiet?** Open **Settings**, then **Voice & talking**, and move **Volume**.
 
 ## On your phone
 

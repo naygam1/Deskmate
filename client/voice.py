@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import wave
+from array import array
 from concurrent.futures import Future
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -118,6 +119,7 @@ class LocalVoice:
         self.idle_seconds, self.log = idle_seconds, log
         self.error: str | None = None
         self.on_play = None  # told (text, file) as each sentence starts
+        self.volume = 100  # percent
         self._process: subprocess.Popen | None = None
         self.turn = 0  # raised to silence everything queued so far
         self._pending = 0
@@ -267,11 +269,21 @@ class LocalVoice:
                 try:
                     if self.on_play:
                         self.on_play(text, path)
-                    self.play(path)
+                    self.play(self._softer(path))
                 except Exception as exc:  # noqa: BLE001 - one broken recording must not end the voice for good
                     self.error = f"could not play audio: {exc}"
                 if turn == self.turn:
                     self._count(-1)
+
+    def _softer(self, path: Path) -> Path:
+        """This line at the volume that is set. The kept one stays as it was made, and that is as loud as a file can be."""
+        if self.volume >= 100:
+            return path
+        soft, share = path.with_name("now.wav"), (self.volume / 100) ** 2  # squared, or half the slider would hardly be softer
+        with wave.open(str(path)) as line, wave.open(str(soft), "wb") as out:
+            out.setparams(line.getparams())
+            out.writeframes(array("h", (int(step * share) for step in array("h", line.readframes(line.getnframes())))).tobytes())
+        return soft
 
     # -- worker ----------------------------------------------------------------
 

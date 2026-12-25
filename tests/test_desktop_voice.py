@@ -3,6 +3,8 @@
 import sys
 import textwrap
 import time
+import wave
+from array import array
 
 from client import voice as voices
 from client.voice import MAX_CHARS, LocalVoice, sentences
@@ -56,6 +58,28 @@ def test_speaks_in_order_and_reuses_saved_lines(tmp_path):
         voice.say("This is the first line.")
         wait(lambda: len(played) == 3)
         assert sorted(p.name for p in (tmp_path / "cache").iterdir()) == made
+    finally:
+        voice.close()
+
+
+def test_the_volume_changes_what_is_heard_and_not_the_kept_line(tmp_path):
+    def steps(path):
+        with wave.open(str(path)) as line:
+            return array("h", line.readframes(line.getnframes())).tolist()
+
+    heard, voice = [], None
+    try:
+        voice = LocalVoice([], tmp_path, play=lambda path: heard.append(steps(path)))
+        kept = voice.path_for("Hello there.")
+        with wave.open(str(kept), "wb") as line:
+            line.setparams((1, 2, 24000, 0, "NONE", ""))
+            line.writeframes(array("h", [0, 8000, -32768, 32767]).tobytes())
+        for volume in (100, 50, 0):
+            voice.volume = volume
+            voice.say("Hello there.")
+            wait(lambda: not voice.busy)
+        assert heard == [[0, 8000, -32768, 32767], [0, 2000, -8192, 8191], [0, 0, 0, 0]]
+        assert steps(kept) == heard[0] and not voice.error
     finally:
         voice.close()
 

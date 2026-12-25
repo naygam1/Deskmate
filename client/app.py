@@ -137,6 +137,7 @@ class App:
         self._calendar_errors = set()
         self.cards = Cards(root, self._card_corner, lambda: current().face)
         self._rung: dict | None = None  # what is ringing, as far as you can hear and see
+        self._set_volume()
         self._build_window()
         self._start_alarms()
         self._pump()
@@ -712,6 +713,11 @@ class App:
         save_config(speak=self.speak_var.get())
         if not self.speak_var.get():
             self.hush()
+
+    def _set_volume(self) -> None:
+        """An alarm is always at full strength, or a soft voice would let you sleep on."""
+        if self.voice:
+            self.voice.volume = 100 if self._rung else load_config().get("volume", 60)
 
     def toggle_voice(self) -> None:
         self.speak_var.set(not self.speak_var.get())
@@ -1403,6 +1409,7 @@ class App:
     def _ring(self, call: dict | None) -> None:
         """Begin to ring, or be quiet again. Quiet hours, focus and a muted voice don't count: you asked for this."""
         self._rung, self._next_swap = call, 0.0  # your phone may know already that you are up
+        self._set_volume()
         sounds.stop()
         self.cards.close(("ring",))
         self.waker.hold(bool(call))

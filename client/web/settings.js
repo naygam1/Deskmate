@@ -159,6 +159,8 @@ const PARTS = {
       oninput: event => change({ colors: { ...look.colors, [name]: event.target.value } }) }), name)))))]],
   talk: ["Voice & talking", "voice", "amber", `The voice, what wakes you, and when ${me} speaks up.`, () => [
     group("Voice", values.has_voice ? keep("speak", "Speak out loud", "A small muted sign shows on the figure while this is off") : row("Voice", "Not on this PC yet. Run Start again to download it"),
+      values.has_voice && row("Volume", `How loud ${me} talks. Alarms stay loud`,
+        Object.assign(slider({ unit: "%" }, values.volume, () => {}, "Volume"), { onchange: event => save("volume", Number(event.target.value)) })),
       keep("talk_over", "I wear headphones", "Then you can interrupt by talking. With speakers the microphone would hear the voice"),
       row("Pause", "How long you can be quiet before the answer comes", slider({ min: .4, max: 3, step: .1, unit: " s" }, values.talk_pause, value => soon("talk_pause", value), "Pause before the answer"))),
     group("Alarms", row("Sound", "", h("span.pair", h("button.round", { title: "Hear it", "aria-label": "Hear the alarm sound", onclick: () => hear(values.alarm_sound) }, icon("play", "1.05em")),

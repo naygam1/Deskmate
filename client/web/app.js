@@ -150,6 +150,7 @@ on("starting", () => {
   door.hidden = !state.starting;
   view.hidden = !!state.starting;
   if (state.starting || open) return;
+  delete state.page;  // it was told before anything could be shown, and go() would take it for open
   go(state.first ? "characters" : PAGES[look.start] ? look.start : "home");
   if (state.first) toast("Who should live on your desktop? Choose one, or make your own.");
   const rest = Object.keys(PAGES), next = () => { const name = rest.shift(); if (name) { page(name); requestIdleCallback(next); } };

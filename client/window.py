@@ -54,6 +54,7 @@ def _clock(value) -> str:
 CHOICES = {"checkins": ("normal", lambda v: v if v in ("often", "normal", "less", "off") else 1 / 0),
            "break_minutes": (60, lambda v: max(10, min(240, int(v)))),
            "loud_limit": (40, lambda v: max(1, min(100, int(v)))),
+           "volume": (60, lambda v: max(0, min(100, int(v)))),
            "bedtime": ("23:00", _clock),
            "quiet": (classic.QUIET, lambda v: "-".join(_clock(part) for part in v)),
            "alarm_sound": ("chime", lambda v: v if v in (*sounds.NAMES, "voice") else 1 / 0), "snooze_minutes": (9, lambda v: max(1, min(60, int(v)))),
@@ -972,6 +973,9 @@ class Window(App):
             self.watch_volume(bool(value))
         elif key == "loud_limit" and self.mic:
             self.mic.limit = load_config()["loud_limit"] / 100
+        elif key == "volume":
+            self._set_volume()
+            self.speak_reaction("How's this?")
         elif key == "watch":
             self.watching = bool(value)
             if self.pet:

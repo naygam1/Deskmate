@@ -490,6 +490,7 @@ def test_it_rings_is_snoozed_and_stopped_from_everywhere(desk, time):
     ask(desk, "saveAlarm", alarm={"minute": 1261, "days": [], "label": "Class"})
     later(desk, time, minutes=1)
     assert desk.heard[-1] == ("chime", True) and desk.waker.held
+    assert desk.voice.volume == 100  # wherever the slider stands
     assert desk._known["ringing"] == {"kind": "alarm", "id": 1, "label": "Class", "minute": 1261, "snooze": 9}
     assert desk.cards.open[("ring",)]["big"] == "21:01" and desk.cards.open[("ring",)]["text"] == "Class"
     desk._next_line = 0
@@ -499,6 +500,7 @@ def test_it_rings_is_snoozed_and_stopped_from_everywhere(desk, time):
         ask(desk, "trySound", name="bells")
     desk.cards.press(("ring",), "Snooze 9 min")
     assert not desk.cards.open and desk._known["ringing"] is None and desk.heard[-1] == "quiet" and not desk.waker.held
+    assert desk.voice.volume == 60
     later(desk, time, minutes=9)
     ask(desk, "snoozeRinging", minutes=5)
     later(desk, time, minutes=5)
