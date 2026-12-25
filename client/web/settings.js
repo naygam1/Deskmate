@@ -1,6 +1,7 @@
 // Settings: every choice in one place. Looks change the window as you move them; the rest is kept by Python.
 import { $, badge, call, clock, EASE, failed, go, h, icon, keepFocus, me, mount, on, pace, rows, segments, select, sheet, slider, state, sure, swatches, tell, toast, toggle } from "./kit.js";
 import { timeField } from "./calendar.js";
+import { googleCalendars, pairPhone } from "./connect.js";
 import { ACCENTS, DEFAULTS, THEMES, look, pictureUrl, setLook } from "./look.js";
 
 let values = {}, own = false, show = () => {}, fontNames;
@@ -152,7 +153,7 @@ const PARTS = {
       slide("chatSize", "Text size", { min: 12, max: 24, unit: " px" }), slide("chatWidth", "Width", { min: 480, max: 1400, step: 20, unit: " px" }), flip("faces", "Face beside messages"), flip("times", "Times"),
       flip("enterSends", "Enter sends", "Off: Enter starts a new line, Ctrl+Enter sends")),
     group("Beside the chat", flip("chatSide", "Picture beside it"), strip("chatPicture", "Which picture", "", [["", me]], () => look.chatSide)),
-    sampleDay(), group("Calendar", choose("view", "Opens as", [["day", "Day"], ["week", "Week"], ["month", "Month"], ["list", "List"]]), choose("weekStart", "Week starts on", [[1, "Monday"], [0, "Sunday"], [6, "Saturday"]]),
+    sampleDay(), group("Calendar", row("Google Calendar", "Your Google events, here and on your phone", button("Link…", googleCalendars)), choose("view", "Opens as", [["day", "Day"], ["week", "Week"], ["month", "Month"], ["list", "List"]]), choose("weekStart", "Week starts on", [[1, "Monday"], [0, "Sunday"], [6, "Saturday"]]),
       choose("clock24", "Clock", [[true, "14:30"], [false, "2:30 pm"]]), flip("weekends", "Weekends in the week"), flip("calendarSide", "Little month beside it"),
       slide("hourHeight", "Height of an hour", { min: 34, max: 100, unit: " px" }), slide("dayStart", "Scrolls to", { max: 14, unit: ":00" })),
     group("Events", choose("solidEvents", "Style", [[false, "Soft"], [true, "Strong"]]), tall("Colours", "", h("div.event-colors", Object.keys(look.colors).map(name => h("label", h("input", { type: "color", value: look.colors[name], "aria-label": `${name} colour`,
@@ -185,7 +186,8 @@ const PARTS = {
     state.can?.control && group("This PC", keep("control", "Short orders in chat", "“Open Spotify”, “find my file”, “pause”. Asks before anything that can't be undone"),
       state.can?.hands && row("Control mode (Ctrl+Alt+C)", "Say something quick, like “play some lofi”, or something long, like “play chess against a bot”. It goes on until it's done, and asks only before it pays, or before something that can't be undone and that you didn't ask for. Passwords you type yourself. It looks at a picture of the window it works in. That is only used on this PC and isn't kept"),
       keep("drive", "Use my real mouse", "In control mode you watch it move, click and type. Move it yourself and it waits until you let go; say “stop” or press Esc twice to end it. Off: buttons are pressed without it, but no games and no clicks in pictures")),
-    values.phone && group("Your phone", row("Phone app", "Lets your phone in from the same Wi-Fi. The app is on Deskmate’s GitHub page. Windows may ask once whether to allow it", toggle(values.phone.on, on => save("phone", on).then(again), "Phone app")),
+    values.phone && group("Your phone", row("Pair a phone", "Shows the steps and a code to scan", button("Pair…", pairPhone, "button.btn.main")),
+        row("Phone app", "Lets your phone in from the same Wi-Fi. Windows may ask once whether to allow it", toggle(values.phone.on, on => save("phone", on).then(again), "Phone app")),
       ...values.phone.on ? [["Address", values.phone.address], ["Name", values.phone.user], ["Password", values.phone.password]].map(([what, text]) => row(what, "", h("span.pair", h("code", text), h("button.round", { title: "Copy", "aria-label": `Copy the ${what.toLowerCase()}`, onclick: () => navigator.clipboard.writeText(text).then(() => toast("Copied.")) }, icon("copy", "1.05em"))))) : [],
       values.phone.on && keep("phone_screen", "Phone can see this screen", `View only, while you have it open in the app. ${me} tells you when it starts`),
       values.phone.on && keep("phone_control", "Phone can click and type here", `Tap, drag, scroll and type from the phone's screen viewer. ${me} tells you when it starts`),

@@ -16,11 +16,14 @@ import shutil
 import sys
 import time
 import traceback
+import webbrowser
 from datetime import date, datetime
 from functools import cache
 from pathlib import Path
 from tkinter import filedialog, font
 from types import SimpleNamespace
+
+import segno
 
 from server import character
 from server.character import me
@@ -637,6 +640,44 @@ class Window(App):
     def do_removeEvent(self, message) -> object:
         client = self.client
         return self._server(message, lambda: client.remove_routine(int(message["id"])), self.refresh_lists)
+
+    def do_google(self, message) -> object:
+        client = self.client
+        return self._server(message, lambda: client.google_calendars())
+
+    def do_openGoogle(self, _message) -> None:
+        webbrowser.open("https://calendar.google.com/calendar/r/settings?hl=en")  # the steps on the card are in English
+
+    def do_linkGoogle(self, message) -> object:
+        client = self.client
+        return self._server(message, lambda: client.link_google(message["url"]), self.refresh_lists)
+
+    def do_unlinkGoogle(self, message) -> object:
+        client = self.client
+        return self._server(message, lambda: client.unlink_google(message["id"]), self.refresh_lists)
+
+    # -- the phone -------------------------------------------------------------------------------------
+
+    def do_pair(self, message) -> object:
+        """Let phones in, and make a picture to scan that signs one in."""
+        if self.home.phone()["address"].startswith("127."):
+            raise ValueError("This PC isn't in a network. Connect it to your Wi-Fi or router first.")
+        first = not load_config().get("phone")
+        if first:
+            save_config(phone=True)
+
+        def work():
+            if first:
+                self.home.start(again=True)
+            code = self.home.client().pair()
+            link = f"http://{self.home.phone()['address']}/pair/{code}"
+            return {"code": code, "link": link, "picture": segno.make(link, micro=False).svg_data_uri(light="#fff")}
+
+        return self._server(message, work)
+
+    def do_paired(self, message) -> object:
+        client = self.client
+        return self._server(message, lambda: client.paired(message["code"]))
 
     # -- alarms and timers -----------------------------------------------------------------------------
 

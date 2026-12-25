@@ -41,15 +41,33 @@ Open **Characters** and click **New character**, or change one that is there.
 There is an app for Android 10 and newer. Your character moves in with its name, picture and voice, and your PC does the thinking: it
 has to be on, with Deskmate open, and both on the same Wi-Fi.
 
-1. On the PC, open **Settings**, then **Privacy & system**, and switch on **Phone app**. If Windows asks about the firewall, allow it.
-2. On the phone, download [Deskmate.apk](https://github.com/naygam1/Deskmate/raw/main/android/Deskmate.apk) and open it. Android asks once
-   whether your browser may install apps, and may want to scan it: allow both.
-3. Type in the address, the name and the password that the PC shows under that switch.
+1. On the PC, open **Settings**, then **Privacy & system**, and press **Pair…** If Windows asks about the firewall, allow it.
+2. Point the phone's camera at the code on the PC and tap the link that shows up.
+3. On the page that opens, tap **Get the app**, open the file and install it. Android asks once whether your browser may install apps, and
+   may want to scan it: allow both.
+4. Go back to that page, tap **Connect**, and then **Connect** in the app.
+
+**The page doesn't open?** The phone has to be on the same Wi-Fi, not on mobile data or the guest network. And Windows has to let it in:
+open **Windows Security**, **Firewall & network protection**, **Allow an app through firewall**, and tick *Python* there.
+
+Without a camera: get [Deskmate.apk](https://github.com/naygam1/Deskmate/raw/main/android/Deskmate.apk), and type in the address, the name
+and the password that the PC shows under **Phone app**.
 
 ![Home, chat, a call and the calendar on the phone](docs/phone.png)
 
 You can chat, call, plan things, see and use your PC's screen, and get reminders, also while the app is closed. "Set an alarm for 7"
 sets it in your phone's own clock. Hearing you is done by the phone's speech service, for example Google's.
+
+## Your Google Calendar
+
+Your Google events can show up in the calendar, on the PC and on the phone, and your character knows about them.
+
+1. On the PC, open **Calendar** and press **Google**. The card has these steps too, and a button that opens the right page.
+2. In Google Calendar's settings, under **Settings for my calendars**, click your calendar's name, then **Integrate calendar**.
+3. Copy the **Secret address in iCal format**, the last one there, and paste it into the card. Do the same for each calendar you want.
+
+This is for looking only: change those events in Google Calendar, and what you add in Deskmate stays in Deskmate. Work and school accounts
+often don't have that address. Whoever has it can read the calendar, so keep it to yourself. Google can make a new one if it got out.
 
 ## Good to know
 
@@ -67,7 +85,8 @@ sets it in your phone's own clock. Hearing you is done by the phone's speech ser
   stutters.
 - Everything of yours is in the folder `data`: chats, memories, characters. To move to another folder or PC, take the whole folder along
   and run Start there.
-- **Update:** download the zip again and extract it over the old folder. `data` stays as it is.
+- **Update:** close Deskmate, download the zip again, extract it over the old folder, and run **Start**. `data` stays as it is. Get the
+  phone app again too: it installs over the old one.
 - **Remove:** switch off *Start with Windows* in the settings, close Deskmate, then delete the folder and the two shortcuts (desktop and
   Start menu).
 - **Something doesn't work?** `data\client.log` and `data\server.log` say why. They stay on your PC, and can hold words you said.

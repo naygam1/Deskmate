@@ -79,6 +79,8 @@ class FakePc(private val wait: Long = 60) {
         synchronized(this) {
             when {
                 path == "/api/auth/login" -> if (body.optString("password") == "right") send(x, 200, obj("ok" to true).toString().toByteArray(), extra = "Set-Cookie: deskmate_session=\"\"; expires=Mon, 21 Dec 2026 21:20:36 GMT; Max-Age=0; Path=/; SameSite=lax\r\nSet-Cookie: deskmate_session=made-up; HttpOnly; Max-Age=604800; Path=/api; SameSite=strict\r\n") else send(x, 401, obj("detail" to "wrong").toString().toByteArray())
+                path == "/api/auth/pair/k7m2q9x4wd" -> send(x, 200, obj("ok" to true).toString().toByteArray(), extra = "Set-Cookie: deskmate_session=paired; Max-Age=2592000; Path=/; HttpOnly\r\n")
+                path.startsWith("/api/auth/pair/") -> send(x, 401, obj("detail" to "That code is used up. Scan the new one.").toString().toByteArray())
                 path == "/api/status" -> ok(obj("status" to "ok", "llm_available" to true, "uptime_s" to 5000))
                 path == "/api/companion" -> ok(obj("key" to character, "name" to character.replaceFirstChar { it.uppercase() }, "stamp" to 7))
                 path.startsWith("/api/companion/") -> send(x, 200, java.io.File("../../characters/$character/" + mapOf("face" to "portrait", "figure" to "stand", "sitting" to "sit")[path.substringAfterLast('/').removeSuffix(".png")] + ".png").readBytes(), "image/png")

@@ -24,12 +24,14 @@ from .api.pc import Hub, router as pc_router
 from .api.photo import router as photo_router
 from .api.reminders import notifications_router, router as reminders_router
 from .auth.api import create_auth_router
+from .auth.pairing import create_pairing_router
 from .auth.sessions import SessionStore
 from .brain.brain import Brain
 from .brain.llm import LocalProvider, MockProvider
 from .config import Settings, load_settings
 from .memory.conversation import ConversationMemory
 from .memory.store import MemoryStore
+from .schedule.google_calendar import GoogleCalendar, router as google_router
 from .schedule.routines import Calendar, router as routines_router
 from .schedule.scheduler import ReminderScheduler, reminder_message_builder
 from .schedule.store import ReminderStore
@@ -57,7 +59,7 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None) -> 
             if settings.ui_auth_enabled:
                 calendar = Calendar(app)
         app.state.brain.schedule_context = calendar.context if calendar else None
-        ticking = asyncio.create_task(calendar.run()) if calendar else None
+        ticking = asyncio.gather(calendar.run(), app.state.google_calendar.run()) if calendar else None
         log.info("ready on http://%s:%s", settings.host, settings.port)
         try:
             yield
@@ -92,9 +94,10 @@ def create_app(settings: Settings | None = None, brain: Brain | None = None) -> 
     except Exception:  # noqa: BLE001
         log.warning("could not open the reminders", exc_info=True)
 
+    app.state.google_calendar = GoogleCalendar(data / "google")
     app.state.sessions = SessionStore(ttl_seconds=settings.ui_session_hours * 3600, path=data / "sessions.json")
-    for router in (health_router, create_auth_router(), chat_router, companion_router, memory_router, pc_router, reminders_router, alarms_router, listening_router,
-                   routines_router, photo_router, notifications_router):
+    for router in (health_router, create_auth_router(), create_pairing_router(), chat_router, companion_router, memory_router, pc_router, reminders_router, alarms_router, listening_router,
+                   routines_router, google_router, photo_router, notifications_router):
         app.include_router(router)
 
     @app.exception_handler(RequestValidationError)

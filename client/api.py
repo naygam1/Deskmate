@@ -131,6 +131,25 @@ class Client:
     def remove_routine(self, number):
         return self._json("DELETE", f"/api/routines/{number}")
 
+    # -- Google's calendars, and the phone ----------------------------------
+
+    def google_calendars(self) -> list[dict]:
+        return self._json("GET", "/api/google")
+
+    def link_google(self, url: str) -> list[dict]:
+        return self._json("POST", "/api/google", {"url": url}, timeout=30)
+
+    def unlink_google(self, key: str) -> list[dict]:
+        return self._json("DELETE", f"/api/google/{key}")
+
+    def pair(self) -> str:
+        """A code that signs one phone in, once."""
+        return self._json("POST", "/api/auth/pair")["code"]
+
+    def paired(self, code: str) -> str:
+        """"waiting", "done" or "over"."""
+        return self._json("GET", f"/api/auth/pair/{code}")["state"]
+
     # -- reminders ---------------------------------------------------------
 
     def alarms(self, rows: dict) -> dict:

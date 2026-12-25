@@ -211,6 +211,26 @@ dialog.float { border-radius: var(--r); background: color-mix(in srgb, var(--car
 dialog.ask { width: 25rem; }
 dialog.ask p { margin: .4rem 0 1.2rem; color: var(--ink-soft); user-select: text; overflow-wrap: anywhere; }
 dialog.ask .actions { margin-top: 1.2rem; }
+dialog.guide { width: 39rem; line-height: 1.5; }
+.guide h2 { display: flex; align-items: center; gap: .7rem; }
+.guide > p { margin-top: .4rem; color: var(--ink-soft); }
+.guide .actions { margin-top: 1.2rem; }
+.steps { flex: 1; display: grid; gap: 1rem; margin: 1.2rem 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: flex; gap: .8rem; counter-increment: step; }
+.steps li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 620; }
+.steps div { flex: 1; min-width: 0; padding-top: .1rem; }
+.steps small { display: block; }
+.steps form { display: flex; gap: .5rem; margin-top: .4rem; }
+.steps input { flex: 1; }
+.linked p { display: flex; align-items: center; gap: .6rem; margin-top: .8rem; padding: .5rem .6rem .5rem .8rem; border-radius: var(--r-mid); background: var(--fill); }
+.linked span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.linked small { display: block; color: var(--bad); }
+.linked .icon { color: var(--green); }
+.scanning { display: flex; align-items: center; gap: 1.8rem; }
+.scan { flex: none; display: grid; gap: .3rem; width: 13rem; text-align: center; }
+.scan img { width: 100%; border-radius: var(--r-mid); }
+.scan code { user-select: text; overflow-wrap: anywhere; font-size: .88rem; }
+@media (max-width: 40rem) { .scanning { flex-direction: column; } }
 #toasts:popover-open { position: fixed; inset: auto 0 1.6rem; width: 100%; padding: 0; overflow: visible; background: none; display: grid; justify-items: center; gap: .5rem; pointer-events: none; scale: 1; opacity: 1; }
 body:has(.page.on .composer) #toasts { bottom: 6rem; }
 .toast { display: flex; align-items: center; gap: .7rem; max-width: min(34rem, 100vw - 3rem); padding: .5rem 1.15rem .5rem .55rem; border-radius: 1.6rem; animation: rise var(--slow) var(--spring); transition: opacity var(--calm), translate var(--calm); }
@@ -359,7 +379,7 @@ main { position: relative; flex: 1; min-width: 0; isolation: isolate; }
 .top .title { display: flex; align-items: baseline; gap: .75rem; flex: 0 100 auto; min-width: min(6rem, 100%); padding-right: .6rem; }
 .top h1 { min-width: 0; flex: 0 1 auto; }
 .top .sub { min-width: 0; flex: 0 1000 auto; color: var(--ink-soft); font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@container (width < 46rem) { .top .btn.main span { display: none; } .top .segments button { padding: 0 .6rem; } }
+@container (width < 46rem) { .top .btn span { display: none; } .top .segments button { padding: 0 .6rem; } }
 [data-side=left][data-buttons=windows] .top { padding-right: 158px; }
 [data-side=right][data-buttons=mac] .top { padding-left: 100px; }
 [data-side=right][data-buttons=windows][data-rail=slim] .top { padding-right: calc(158px - 4.7rem); }

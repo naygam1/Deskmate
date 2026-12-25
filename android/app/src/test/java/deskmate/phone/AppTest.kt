@@ -1,6 +1,9 @@
 package deskmate.phone
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.test.*
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -122,6 +125,30 @@ class AppTest : Phone() {
         rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("right"); settle()
         tap("Connect"); repeat(3) { settle() }
         rule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
+    /** The page that the PC's code opens leads here. Nothing happens before a tap, and the PC he has stays his until the new one lets him in. */
+    @Test fun pairsFromTheCodeOnThePc() {
+        rule.mainClock.autoAdvance = false
+        repeat(3) { settle() }
+        val before = sessionOf(rule.activity); val own = rule.activity.intent  // by this one the test knows the app: it has to have it again
+        fun open(link: String, flags: Int = 0) {
+            rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, Intent(Intent.ACTION_VIEW, Uri.parse(link)).setFlags(flags)); rule.activity.intent = own }
+            repeat(2) { settle() }
+        }
+        val good = "deskmate://pair?pc=${Uri.encode(mate.url)}&code=k7m2q9x4wd"
+        for (odd in listOf("deskmate:pair", "deskmate://pair", "deskmate://pair?pc=&code=abc", "deskmate://pair?pc=1.2.3.4&code=../x")) { open(odd); rule.onNodeWithText("Today").assertIsDisplayed() }
+        open(good, Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY); rule.onNodeWithText("Today").assertIsDisplayed()
+        open("deskmate://pair?pc=${Uri.encode(mate.url)}&code=old")
+        rule.onNodeWithText(mate.url.removePrefix("http://"), substring = true).assertIsDisplayed(); save("pair")
+        check(mate.asked.none { "/auth/" in it }) { mate.asked }
+        tap("Connect"); repeat(2) { settle() }
+        rule.onNodeWithText("That code is used up. Scan the new one.").assertIsDisplayed(); save("pair_old")
+        tap("Not now"); settle()
+        rule.onNodeWithText("Today").assertIsDisplayed(); check(sessionOf(rule.activity) == before)
+        open(good); rule.onNodeWithText("That code is used up. Scan the new one.").assertDoesNotExist()
+        tap("Connect"); repeat(3) { settle() }
+        rule.onNodeWithText("Today").assertIsDisplayed(); check(sessionOf(rule.activity) == "paired")
     }
 
     /** Its name and its pictures come from the PC, are there without it, and change when another one is picked. */

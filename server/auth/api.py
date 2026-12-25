@@ -58,6 +58,21 @@ def require_login(request: Request) -> str | None:
     return require_session(request)
 
 
+def let_in(request: Request, response: Response) -> dict:
+    """Start a session. Its key goes along in the answer's cookie."""
+    settings = request.app.state.settings
+    response.set_cookie(
+        SESSION_COOKIE,
+        request.app.state.sessions.create(),
+        max_age=int(settings.ui_session_hours * 3600),
+        httponly=True,
+        samesite="lax",
+        secure=_secure_cookie(request, settings),
+        path="/",
+    )
+    return {"ok": True, "username": settings.ui_username}
+
+
 MAX_FAILURES = 5        # wrong logins from one address ...
 FAILURE_WINDOW = 60.0  # ... within this many seconds, then it waits out the window
 
@@ -105,17 +120,7 @@ def create_auth_router() -> APIRouter:
         with failures_lock:
             failures.pop(address, None)
 
-        token = request.app.state.sessions.create()
-        response.set_cookie(
-            SESSION_COOKIE,
-            token,
-            max_age=int(settings.ui_session_hours * 3600),
-            httponly=True,
-            samesite="lax",
-            secure=_secure_cookie(request, settings),
-            path="/",
-        )
-        return {"ok": True, "username": settings.ui_username}
+        return let_in(request, response)
 
     @router.post("/logout", summary="End the current session")
     def logout(request: Request, response: Response) -> dict:

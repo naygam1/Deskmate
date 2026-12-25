@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.*
@@ -35,11 +36,13 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var speaker: Speaker? = null
+    private var link by mutableStateOf<PcLink?>(null)
 
     override fun onCreate(saved: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(saved)
         if (saved != null) intent.removeExtra("page")  // Android threw the app away and brings it back: he is where he was, not where it was opened hours ago
+        else link = pcLink(intent)
         val store = prefs(this)
         val api = apiFrom(this)
         speaker = Speaker(this, api)
@@ -57,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 }
                 CompositionLocalProvider(LocalAlbum provides album) {
                     Box(Modifier.fillMaxSize()) {
-                        if (signedIn) {
+                        if (signedIn && link == null) {
                             val scope = rememberCoroutineScope()
                             val mate = remember { Mate(this@MainActivity, api, speaker!!, album, scope) }
                             Backdrop()
@@ -69,10 +72,10 @@ class MainActivity : ComponentActivity() {
                                 gently { signedIn = false }
                             }
                         } else {
-                            Login(api) {
+                            Login(api, link, { gently { link = null } }) {
                                 store.edit().putString("url", api.base).apply()
                                 keepSession(this@MainActivity, api.session)
-                                gently { signedIn = true }
+                                gently { signedIn = true; link = null }
                             }
                         }
                         Ghost()
@@ -82,13 +85,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) { setIntent(intent); super.onNewIntent(intent) }  // when the app comes back with it, the pages are not there yet to hear of it
+    override fun onNewIntent(intent: Intent) { setIntent(intent); link = pcLink(intent) ?: link; super.onNewIntent(intent) }  // when the app comes back with it, the pages are not there yet to hear of it
     override fun onDestroy() { speaker?.close(); super.onDestroy() }
 }
 
-/** The first page: what the PC shows under "Phone app" is typed in here, once. */
+/** The first page. With a [link] from the PC's pairing picture one tap is enough: any web page could send one, so it needs that tap. Else what the PC shows under "Phone app" is typed in here. */
 @Composable
-fun Login(api: Api, done: () -> Unit) {
+fun Login(api: Api, link: PcLink?, leave: () -> Unit, done: () -> Unit) {
     val ui = ui
     var url by rememberSaveable { mutableStateOf(api.base.removePrefix("http://")) }
     var user by rememberSaveable { mutableStateOf("deskmate") }  // what the PC calls it unless someone changed that
@@ -97,16 +100,18 @@ fun Login(api: Api, done: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val shake = remember { Animatable(0f) }
-    val ready = !busy && url.isNotBlank() && user.isNotBlank() && password.isNotBlank()
+    val ready = !busy && (link != null || url.isNotBlank() && user.isNotBlank() && password.isNotBlank())
+    BackHandler(link != null, leave)
+    LaunchedEffect(link) { error = "" }
     fun go() {
         if (!ready) return
         busy = true; error = ""
         scope.launch {
-            api.base = address(url)
-            io { api.login(user.trim(), password.trim()) }
-                .onSuccess { password = ""; done() }
+            val pc = Api(address(link?.pc ?: url))  // the PC he has stays his until this one lets him in
+            io { if (link != null) pc.pair(link.code) else pc.login(user.trim(), password.trim()) }
+                .onSuccess { password = ""; api.base = pc.base; api.session = pc.session; done() }
                 .onFailure {
-                    error = if ((it as? Api.Failure)?.code == 401) "That name or password is wrong." else friendly(it)
+                    error = if ((it as? Api.Failure)?.code != 401) friendly(it) else if (link != null) it.message!! else "That name or password is wrong."
                     if (ui.pace > 0) scope.launch { for (to in listOf(-9f, 8f, -6f, 4f, 0f)) shake.animateTo(to, ui.move(70)) }
                 }
             busy = false
@@ -116,15 +121,19 @@ fun Login(api: Api, done: () -> Unit) {
         Column(Modifier.widthIn(max = 440.dp).fillMaxWidth().graphicsLayer { translationX = shake.value.dp.toPx() }, horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.nobody), null, Modifier.height(if (lying) 96.dp else 190.dp))
             Words("Deskmate", ui.title.copy(fontSize = 38.sp), modifier = Modifier.padding(top = 6.dp).semantics { heading() })
-            Words("On your PC, open Settings, then “Privacy & system”, and switch on “Phone app”. Type in here what it shows. Your phone has to be on the same Wi-Fi.", ui.body, ui.ink.copy(alpha = .82f), Modifier.padding(horizontal = 6.dp, vertical = 14.dp), align = TextAlign.Center)
+            Words(if (link != null) "Connect this phone to your PC at ${link.pc.removePrefix("http://")}?"
+                else "Just installed? Go back to the page where you got this app, and tap “Connect” there.\n\nIf not, open Settings on your PC, then “Privacy & system”, and press “Pair…”. Or switch on “Phone app” there, and type in what it shows. Your phone has to be on the same Wi-Fi.", ui.body, ui.ink.copy(alpha = .82f), Modifier.padding(horizontal = 6.dp, vertical = 14.dp), align = TextAlign.Center)
             Column(Modifier.card(ui, fill = ui.float, lift = 1.5f).padding(14.dp), Arrangement.spacedBy(10.dp)) {
-                Entry(url, { url = it; error = "" }, "Address, like 192.168.0.20:8765", keyboard = KeyboardType.Uri, ime = ImeAction.Next)
-                Entry(user, { user = it; error = "" }, "Name", keyboard = KeyboardType.Ascii, ime = ImeAction.Next)
-                Entry(password, { password = it; error = "" }, "Password", keyboard = KeyboardType.Ascii, ime = ImeAction.Go, done = ::go)  // readable: it was made up by the PC and is copied from its screen
+                if (link == null) {
+                    Entry(url, { url = it; error = "" }, "Address, like 192.168.0.20:8765", keyboard = KeyboardType.Uri, ime = ImeAction.Next)
+                    Entry(user, { user = it; error = "" }, "Name", keyboard = KeyboardType.Ascii, ime = ImeAction.Next)
+                    Entry(password, { password = it; error = "" }, "Password", keyboard = KeyboardType.Ascii, ime = ImeAction.Go, done = ::go)  // readable: it was made up by the PC and is copied from its screen
+                }
                 AnimatedVisibility(error.isNotEmpty(), enter = expandVertically(ui.move(220)) + fadeIn(ui.fade(200)), exit = ExitTransition.None) {
                     Words(error, ui.small, ui.bad, Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Assertive })
                 }
                 Btn(if (busy) "Connecting…" else "Connect", Modifier.fillMaxWidth(), main = true, enabled = ready, onClick = ::go)
+                if (link != null) Btn("Not now", Modifier.fillMaxWidth(), quiet = true, onClick = leave)
             }
         }
     }

@@ -42,6 +42,15 @@ fun keepSession(context: Context, session: String) {
     secret(context).edit().putString("session", session).commit()
 }
 
+/** What the PC's pairing picture leads here with: where the PC is, and the code that lets this phone in once. */
+class PcLink(val pc: String, val code: String)
+
+/** Null without one, or when the app is only brought back from the list of recent apps, long after it was used. */
+fun pcLink(intent: Intent): PcLink? {
+    val data = intent.data?.takeIf { it.isHierarchical && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 } ?: return null
+    return PcLink(data.getQueryParameter("pc")?.ifBlank { null } ?: return null, data.getQueryParameter("code")?.takeIf { it.matches(Regex("\\w+")) } ?: return null)
+}
+
 fun apiFrom(context: Context): Api = prefs(context).let {
     Api(it.getString("url", "")!!, sessionOf(context), it.getString("away", "")!!)
 }

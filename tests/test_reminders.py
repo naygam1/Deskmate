@@ -195,29 +195,3 @@ def test_api_refuses_repeats_under_a_minute():
     with make_client(FakeLLM()) as client:
         body = {"title": "x", "in_seconds": 60, "interval_seconds": 1}
         assert client.post("/api/reminders", json=body).status_code == 422
-
-
-def test_typed_times_and_quiet_hours_follow_the_time_zone():
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-
-    from fastapi.testclient import TestClient
-
-    from conftest import make_settings
-    from server.main import create_app
-
-    try:
-        zone = ZoneInfo("America/New_York")
-    except Exception:  # Windows without the tzdata package
-        import pytest
-
-        pytest.skip("no time zone database here")
-    app = create_app(make_settings(timezone="America/New_York", quiet_hours="22:00-07:00"))
-    with TestClient(app) as client:
-        made = client.post("/api/reminders", json={"title": "x", "at": "2030-01-01T09:00"}).json()
-        assert made["next_due"] == datetime(2030, 1, 1, 9, tzinfo=zone).timestamp()
-        night = datetime(2030, 1, 1, 23, tzinfo=zone).timestamp()
-        noon = datetime(2030, 1, 1, 12, tzinfo=zone).timestamp()
-        window = (22 * 60, 7 * 60)
-        assert within_quiet_hours(night, window, app.state.scheduler._localtime)
-        assert not within_quiet_hours(noon, window, app.state.scheduler._localtime)

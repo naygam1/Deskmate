@@ -20,6 +20,12 @@ if log.exists() and log.stat().st_size > 1_000_000:
 sys.stdout = sys.stderr = open(log, "a", encoding="utf-8", buffering=1)
 print(f"\n--- Deskmate started {time.strftime('%Y-%m-%d %H:%M:%S')} ---")
 
+import setup  # noqa: E402
+
+if setup.outdated():  # updated, then opened by its shortcut or with Windows: Start gets the rest, and opens this again
+    os.startfile(setup.ROOT / "Start.cmd")
+    raise SystemExit
+
 if "--boot" in sys.argv:  # started with Windows: let the drives come up first
     time.sleep(10)
 

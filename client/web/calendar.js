@@ -1,5 +1,6 @@
 // Calendar: day, week, month or a list, and the cards that show and change one event.
 import { $, badge, call, clock, day, EASE, empty, go, h, icon, iso, mount, on, onPage, pace, pop, segments, sheet, state, sure, toast, today, toggle, words } from "./kit.js";
+import { googleCalendars } from "./connect.js";
 import { look, setLook } from "./look.js";
 import { timePicker } from "./pickers.js";
 import { colorOf, hours, littleMonth, minuteNow, minutes, shown, weekOf } from "./plans.js";
@@ -14,19 +15,19 @@ function rhythm(row) {
   return `Every ${[...days].sort().map(n => DAYS[n]).join(", ")}`;
 }
 const place = row => row.place && row.place !== "Activity" ? row.place : "";
-const details = ({ row, reminder }) => reminder ? "Reminder" : [place(row), row.repeat && row.repeat !== "Once" && rhythm(row)].filter(Boolean).join(" · ");
+const details = ({ row, reminder }) => reminder ? "Reminder" : [place(row), row.repeat && row.repeat !== "Once" && rhythm(row), row.source === "google" && "Google Calendar"].filter(Boolean).join(" · ");
 /** Everything there is to know about an entry, for its tooltip. */
 const about = entry => [entry.row.title, `${words(day(entry.day), longDay)}, ${hours(entry)}`, details(entry)].filter(Boolean).join("\n");
 
 /** The card beside an event you clicked. */
 export function openEvent(anchor, entry) {
-  const { row, reminder } = entry, series = !reminder && row.repeat !== "Once";
+  const { row, reminder } = entry, google = row.source === "google", series = !reminder && row.repeat !== "Once";
   const line = (name, words_) => words_ && h("p", icon(name), h("span", words_));
   const card = pop(anchor, "right", "div.event-card.float", h("header", badge(reminder ? "bell" : "calendar"), h("h3", row.title)),
     line("calendar", words(day(entry.day), { ...longDay, year: "numeric" })), line("clock", hours(entry) + (!entry.allDay && row.end < row.start ? " (ends the next day)" : "")),
-    !reminder && [line("repeat", rhythm(row)), line("home", place(row))],
+    !reminder && [line("repeat", google ? "" : rhythm(row)), line("home", place(row)), line("link", google && "From Google Calendar. Change it there.")],
     series && h("small", "Changes apply to the whole series."),
-    reminder ? h("div.actions", h("button.btn.soft", { onclick: () => { card.hidePopover(); go("notes"); } }, "Open reminders")) : h("div.actions", h("button.btn.quiet.bad", { onclick: async () => {
+    reminder ? h("div.actions", h("button.btn.soft", { onclick: () => { card.hidePopover(); go("notes"); } }, "Open reminders")) : !google && h("div.actions", h("button.btn.quiet.bad", { onclick: async () => {
       card.hidePopover();
       if (await sure("Delete this event?", `“${row.title}”${series ? " and every time it repeats" : ""} will be gone for good.`)) call("removeEvent", { id: row.id }).then(() => toast("Deleted."), error => toast(error.message, "bad"));
     } }, "Delete"), h("button.btn.main", { onclick: () => { card.hidePopover(); editEvent(row); } }, "Edit")));
@@ -359,5 +360,5 @@ export function calendar() {
   addEventListener("new-event", () => add(at));
   reveal = date => { if (!range().includes(date)) open(date); };
   return { title, before: [h("button.btn", { title: "Today (T)", onclick: () => open(today()) }, "Today"), h("button.round", { title: "Earlier", "aria-label": "Earlier", onclick: () => move(-1) }, icon("left")), h("button.round", { title: "Later", "aria-label": "Later", onclick: () => move(1) }, icon("right"))],
-    tools: [picker, h("button.btn.main", { title: "New event (N)", onclick: () => add(at) }, icon("plus"), h("span", "New event"))], body, shown: fit };
+    tools: [picker, h("button.btn", { title: "Show your Google Calendar here", onclick: googleCalendars }, icon("link"), h("span", "Google")), h("button.btn.main", { title: "New event (N)", onclick: () => add(at) }, icon("plus"), h("span", "New event"))], body, shown: fit };
 }

@@ -189,6 +189,19 @@ def python_parts(done: dict) -> None:
     remember(done)
 
 
+def remembered() -> dict:
+    try:
+        return json.loads(DONE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def outdated() -> bool:
+    """Whether a newer version was unpacked over this one, and needs Python parts that aren't in yet."""
+    done = remembered()
+    return bool(done) and done.get("python") != sum_of(ROOT / "requirements.txt")
+
+
 def remember(done: dict) -> None:
     RUNTIME.mkdir(exist_ok=True)
     half = DONE.with_suffix(".part")
@@ -205,10 +218,7 @@ def running() -> bool:
 
 
 def get_all() -> None:
-    try:
-        done = json.loads(DONE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        done = {}
+    done = remembered()
     parts = missing([part for part in PARTS if has_nvidia() or not part.nvidia], done)
     if not parts and done.get("python") == sum_of(ROOT / "requirements.txt"):
         return

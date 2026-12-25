@@ -81,14 +81,18 @@ class Api(var base: String, var session: String = "", var away: String = "") {
     fun arr(path: String) = JSONArray(call("GET", path))
 
     /** Returns the session cookie to keep. */
-    fun login(user: String, password: String): String {
-        val c = open("POST", "/api/auth/login",
-            JSONObject().put("username", user).put("password", password).toString().toByteArray(), 15000)
+    fun login(user: String, password: String): String =
+        signedIn(open("POST", "/api/auth/login", JSONObject().put("username", user).put("password", password).toString().toByteArray(), 15000))
+
+    /** The same with the code from the PC's pairing picture, which works once. */
+    fun pair(code: String): String = signedIn(open("POST", "/api/auth/pair/$code", "{}".toByteArray(), 15000))
+
+    private fun signedIn(c: HttpURLConnection): String {
         // The server first deletes any old cookie (empty, Max-Age=0), then sets the new one: keep the live one.
         session = c.headerFields.entries.filter { it.key.equals("Set-Cookie", true) }
             .flatMap { it.value }.flatMap { java.net.HttpCookie.parse(it) }
             .lastOrNull { it.name == "deskmate_session" && !it.hasExpired() && it.value.trim('"').isNotEmpty() }?.value.orEmpty()
-        if (session.isEmpty()) throw Failure(502, "The password is right, but your PC didn’t keep you signed in. Try again.")
+        if (session.isEmpty()) throw Failure(502, "Your PC let you in, but didn’t keep you signed in. Try again.")
         return session
     }
 

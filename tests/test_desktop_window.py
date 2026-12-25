@@ -225,6 +225,24 @@ def test_reminders_and_memories_reach_the_server(nova):
     assert nova.client.asked[-1] == ("add_memory", "Likes tea")
     with pytest.raises(ValueError):
         ask(nova, "saveEvent", event={"id": "g1", "title": "x", "source": "google"})
+    seen = []
+    nova.refresh_lists = lambda: seen.append(nova.client.asked[-1])  # what it brings is shown at once
+    ask(nova, "linkGoogle", url="https://x/basic.ics")
+    ask(nova, "unlinkGoogle", id="ab12")
+    assert seen == [("link_google", "https://x/basic.ics"), ("unlink_google", "ab12")]
+
+
+def test_pairing_lets_phones_in_and_makes_a_picture_to_scan(nova):
+    phone, started = {"address": "127.0.0.1:8765"}, []
+    nova.home = SimpleNamespace(phone=lambda: phone, start=lambda again: started.append(app.load_config()["phone"]), client=lambda: SimpleNamespace(pair=lambda: "k7m2q9x4wd"))
+    with pytest.raises(ValueError, match="network"):
+        ask(nova, "pair")
+    assert not app.load_config().get("phone") and not started
+    phone["address"] = "192.168.0.20:8765"
+    for _ in range(2):
+        made = ask(nova, "pair")
+        assert made["link"] == "http://192.168.0.20:8765/pair/k7m2q9x4wd" and made["picture"].startswith("data:image/svg+xml")
+    assert started == [True]  # the second time it is open already
     nova.client = None
     with pytest.raises(ValueError, match="Still starting"):
         ask(nova, "addMemory", text="Likes tea")
