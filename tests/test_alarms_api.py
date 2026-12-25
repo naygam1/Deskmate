@@ -30,13 +30,15 @@ def test_old_leftovers_go_and_a_clock_ahead_does_not_win_for_ever(tmp_path):
 
 
 def test_a_broken_file_mends_and_odd_rows_are_refused(tmp_path):
-    (tmp_path / "alarms.json").write_text("{half")
+    (tmp_path / "shared_alarms.json").write_text("{half")
+    (tmp_path / "alarms.json").write_text('{"alarms": []}')  # the window's own, in the same folder
     with make_client(FakeLLM(), data_dir=str(tmp_path)) as client:
         assert client.post("/api/alarms", json={"a": row(5)}).json() == {"a": row(5)}
         for odd in ({"a": {}}, {"a": row("5")}, {"a": row(True)}, {"": row(5)}, {"k" * 81: row(5)}, {"a": row(5, label="x" * 5000)}, {"a": 5}, [1]):
             assert client.post("/api/alarms", json=odd).status_code == 422, odd
         assert client.post("/api/alarms", json={f"n{n}": row(5) for n in range(500)}).status_code == 413
         assert client.post("/api/alarms", json={}).json() == {"a": row(5)}
+    assert (tmp_path / "alarms.json").read_text() == '{"alarms": []}'
 
 
 def test_a_login_is_needed_when_one_is_set(tmp_path):

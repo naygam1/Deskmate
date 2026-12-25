@@ -33,7 +33,7 @@ def swap(rows: dict[str, dict], request: Request) -> dict[str, dict]:
     for key, row in rows.items():
         if type(row.get("changed")) is not int or not 0 < len(key) <= 80 or len(json.dumps(row)) > LONGEST:
             raise HTTPException(status_code=422, detail="that is not an alarm")
-    path, now = Path(request.app.state.settings.data_dir) / "alarms.json", int(time.time() * 1000)
+    path, now = Path(request.app.state.settings.data_dir) / "shared_alarms.json", int(time.time() * 1000)  # alarms.json beside it is the window's own
     with _lock:
         try:
             kept = json.loads(path.read_text(encoding="utf-8"))
