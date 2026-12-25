@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_back">#CCE0FB</color>
+    <style name="Theme.Deskmate" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>

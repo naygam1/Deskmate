@@ -406,10 +406,8 @@ fn piece(w: &[Word], got: &mut Found, free: bool) -> Option<usize> {
 
 // -- what is said ---------------------------------------------------------------------------------------
 
-const ALARM: [&str; 4] = ["Fine. {}. Don't you dare snooze.", "{}. Got it. You'd better actually get up.",
-    "Okay, {}. I'll be loud about it.", "{}, then. Not like I'm worried you'll oversleep."];
-const TIMER: [&str; 4] = ["{}. I'm countin'.", "Fine. {}, startin' now.", "{}. Don't wander off.",
-    "Clock's runnin'. {}, not a second more."];
+const ALARM: [&str; 4] = ["Okay, {}.", "{}. Got it.", "Your alarm is set: {}.", "{}, then. It's set."];
+const TIMER: [&str; 4] = ["{}, starting now.", "Okay. {}.", "{}. The timer is running.", "Got it. {}."];
 
 fn line(lines: &[&str; 4], now: NaiveDateTime, what: &str) -> String { lines[now.minute() as usize % 4].replace("{}", what) }
 
@@ -851,13 +849,13 @@ mod tests {
     }
 
     #[test]
-    fn answers_in_her_voice() {
+    fn says_what_it_did() {
         let say = |text: &str, now: &str, clock24: bool| clock(&json!({"text":text,"now":now,"clock24":clock24})).unwrap()["say"].as_str().unwrap().to_owned();
-        assert_eq!(say("set an alarm for 7:30", "2026-12-22T21:04", true), "Fine. 7:30 tomorrow. Don't you dare snooze.");
-        assert_eq!(say("set an alarm for 7 on friday", "2026-12-22T21:06", false), "Okay, 7 am on Friday. I'll be loud about it.");
-        assert_eq!(say("alarm every monday and friday at 19:05", "2026-12-22T21:05", false), "7:05 pm every Monday and Friday. Got it. You'd better actually get up.");
-        assert_eq!(say("10 minute timer", "2026-12-22T21:04", true), "Ten minutes. I'm countin'.");
-        assert_eq!(say("timer for 1 hour 25 minutes", "2026-12-22T21:05", true), "Fine. One hour and twenty-five minutes, startin' now.");
+        assert_eq!(say("set an alarm for 7:30", "2026-12-22T21:04", true), "Okay, 7:30 tomorrow.");
+        assert_eq!(say("set an alarm for 7 on friday", "2026-12-22T21:06", false), "Your alarm is set: 7 am on Friday.");
+        assert_eq!(say("alarm every monday and friday at 19:05", "2026-12-22T21:05", false), "7:05 pm every Monday and Friday. Got it.");
+        assert_eq!(say("10 minute timer", "2026-12-22T21:04", true), "Ten minutes, starting now.");
+        assert_eq!(say("timer for 1 hour 25 minutes", "2026-12-22T21:05", true), "Okay. One hour and twenty-five minutes.");
     }
 
     #[test]

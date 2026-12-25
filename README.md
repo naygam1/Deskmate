@@ -2,7 +2,7 @@
 
 A character of your own on your Windows desktop. It talks with you, out loud if you like, remembers what you tell it, reminds you of
 things, looks at your screen when you ask it to, and can use your PC for you. You decide who it is: its name, its character, its
-picture and its voice.
+picture and its voice. It also comes along on your Android phone.
 
 The AI runs on your own graphics card. There is no account and nothing to pay, and what you say and show stays on your PC.
 
@@ -34,6 +34,21 @@ Open **Characters** and click **New character**, or change one that is there.
 - **Voice:** pick a ready-made one and change how high and how fast it speaks. Or click **Learn a voice from a recording** and choose
   10 to 30 seconds of one person talking, clearly and without music (MP3, M4A or WAV). It learns the voice in seconds, on your PC, and
   doesn't keep the recording. Use your own voice, or ask the person first.
+
+## On your phone
+
+There is an app for Android 10 and newer. Your character moves in with its name, picture and voice, and your PC does the thinking: it
+has to be on, with Deskmate open, and both on the same Wi-Fi.
+
+1. On the PC, open **Settings**, then **Privacy & system**, and switch on **Phone app**. If Windows asks about the firewall, allow it.
+2. On the phone, download [Deskmate.apk](https://github.com/naygam1/Deskmate/raw/main/android/Deskmate.apk) and open it. Android asks once
+   whether your browser may install apps, and may want to scan it: allow both.
+3. Type in the address, the name and the password that the PC shows under that switch.
+
+![Home, chat, a call and the calendar on the phone](docs/phone.png)
+
+You can chat, call, plan things, see and use your PC's screen, and get reminders, also while the app is closed. "Set an alarm for 7"
+sets it in your phone's own clock. Hearing you is done by the phone's speech service, for example Google's.
 
 ## Good to know
 
@@ -74,4 +89,5 @@ Start downloads these from their makers:
   [rembg](https://github.com/danielgatis/rembg): cuts out pictures
 - [Python](https://github.com/astral-sh/python-build-standalone) and the packages in `requirements.txt`
 
-`client/lib/WebView2Loader.dll` is by Microsoft; its licence lies beside it. `deskmate_ui.dll` is built from `rust/`.
+`client/lib/WebView2Loader.dll` is by Microsoft; its licence lies beside it. `deskmate_ui.dll` is built from `rust/`. `android/Deskmate.apk` is built
+from `android/` and `rust/`, with Google's Jetpack Compose (Apache 2.0).
