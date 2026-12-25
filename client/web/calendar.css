@@ -1,0 +1,176 @@
+/* Calendar, and the little month other pages use. */
+
+.little-month { display: flex; flex-direction: column; gap: .3rem; flex: 1; }
+.little-month header { display: flex; align-items: center; height: 1.8rem; }
+.little-month header b { padding-left: .4rem; }
+.little-month header .round { width: 1.8rem; height: 1.8rem; }
+.days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; align-items: center; isolation: isolate; }
+.days span { font-size: .72rem; color: var(--ink-faint); }
+.days button { position: relative; width: 1.75rem; height: 1.75rem; justify-content: center; border-radius: 50%; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.days button:hover { background: var(--fill-more); }
+.days .other { color: var(--ink-faint); }
+.days .in::before { content: ""; position: absolute; z-index: -1; inset: 0 -.17rem; background: color-mix(in oklab, var(--accent) 9%, transparent); }
+.days .in:nth-child(7n + 1)::before { border-radius: 1rem 0 0 1rem; }
+.days .in:nth-child(7n)::before { border-radius: 0 1rem 1rem 0; }
+.days .chosen { background: var(--accent-soft); font-weight: 620; }
+.days .today { background: var(--grad); color: var(--on-accent); font-weight: 620; }
+.days button > i { position: absolute; bottom: -.12rem; display: flex; gap: 2px; }
+.days button > i i { width: .28rem; height: .28rem; border-radius: 50%; }
+
+.calendar { container: calendar / inline-size; flex: 1; min-height: 0; display: flex; gap: var(--gap); padding: 0 1.6rem 1.4rem; overflow: hidden; }
+.calendar-side { width: 16rem; flex: none; display: flex; flex-direction: column; gap: var(--gap); }
+.calendar.wide .calendar-side { display: none; }
+@container calendar (width < 56rem) { .calendar-side { display: none; } }  /* the days need the room more */
+.calendar-side .card { padding: .8rem; }
+.calendar-side .little-month { height: 16rem; }
+.kinds-list { display: grid; margin-top: .4rem; }
+.kinds-list button { height: 2rem; padding: 0 .4rem; gap: .65rem; border-radius: var(--r-low); }
+.kinds-list button:hover { background: var(--fill); }
+.kinds-list i { display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: .35rem; background: var(--c); color: #fff; transition: background var(--fast), scale var(--calm) var(--spring); }
+.kinds-list button:active i { scale: .85; }
+.kinds-list [aria-pressed=false] { color: var(--ink-soft); }
+.kinds-list [aria-pressed=false] i { background: none; box-shadow: inset 0 0 0 1.5px var(--ink-faint); color: transparent; }
+.calendar .middle { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.missing { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .7rem; padding: .5rem .6rem .5rem 1.1rem; border-radius: var(--r-mid); background: color-mix(in oklab, var(--amber) 18%, var(--card-plain)); }
+/* The old days and the new ones are added together while they swap, as pages are: nothing dims in between. */
+.days-card { flex: 1; min-height: 0; overflow: hidden; }
+.area { height: 100%; display: grid; isolation: isolate; }
+.view { grid-area: 1 / 1; min-width: 0; min-height: 0; height: 100%; mix-blend-mode: plus-lighter; outline: 0; }
+
+/* -- the hours of a day or a week -- */
+.hours-view { display: flex; flex-direction: column; }
+.day-names { display: grid; grid-template-columns: 3.9rem minmax(0, 1fr); padding: .55rem 12px .5rem 0; box-shadow: 0 1px 0 var(--line); flex: none; }
+.day-names > span { align-self: center; padding-right: .7rem; text-align: right; font-size: .74rem; color: var(--ink-faint); }
+.columns { display: grid; min-width: 0; }
+.day-names .columns > div { display: grid; gap: .2rem; justify-items: center; align-content: start; padding: 0 3px; min-width: 0; }
+.head { flex-direction: column; min-width: 2.9rem; padding: .1rem .5rem .15rem; border-radius: var(--r-low); align-items: center; color: var(--ink-soft); font-size: .8rem; line-height: 1.3; }
+.head:hover { background: var(--fill); }
+.head b { display: grid; place-items: center; min-width: 1.9rem; height: 1.9rem; border-radius: 1rem; font-size: 1.2rem; font-weight: 560; color: var(--ink); font-variant-numeric: tabular-nums; }
+.chosen .head b { background: var(--accent-soft); }
+.today .head { color: var(--accent-ink); font-weight: 620; }
+.today .head b { background: var(--grad); color: var(--on-accent); box-shadow: var(--glow); }
+.hours-scroll { flex: 1; min-height: 0; overflow: hidden scroll; outline: 0; }
+.hours { position: relative; isolation: isolate; display: grid; grid-template-columns: 3.9rem minmax(0, 1fr); height: calc(24 * var(--hour)); }
+.hours::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 3.9rem; background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hour) - 1px), var(--line) calc(var(--hour) - 1px) var(--hour)); pointer-events: none; }
+.gutter { position: relative; font-size: .74rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gutter > * { position: absolute; right: .7rem; translate: 0 -52%; }
+.gutter span { top: calc(var(--from) / 60 * var(--hour)); color: var(--ink-faint); transition: opacity var(--fast); }
+.gutter .under { opacity: 0; }
+.gutter b { right: .2rem; top: calc(var(--now) / 60 * var(--hour)); padding: .06rem .32rem; font-size: .69rem; border-radius: 1rem; background: var(--bad); color: var(--card-plain); }
+.column > .now, .now-line { position: absolute; top: calc(var(--now) / 60 * var(--hour)); margin-top: -1px; background: var(--bad); pointer-events: none; }
+.now-line { inset-inline: 3.9rem 0; height: 1px; opacity: .35; }
+.column > .now { inset-inline: 0; height: 2px; z-index: 3; }
+.column > .now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; box-shadow: 0 0 0 2px var(--card-plain); }
+.column { position: relative; min-width: 0; border-left: 1px solid var(--line); touch-action: pan-y; transition: background var(--calm); }
+.column.today { background: linear-gradient(color-mix(in oklab, var(--accent) 8%, transparent), color-mix(in oklab, var(--accent) 4%, transparent)); }
+.column.chosen:not(.today) { background: color-mix(in oklab, var(--accent) 3%, transparent); }
+
+/* An event: its colour, softly. Words are never broken: what doesn't fit ends in … */
+.event { position: relative; overflow: hidden; min-width: 0; border-radius: var(--r-low); text-align: left; background: color-mix(in oklab, var(--c) 19%, var(--card-plain)); color: color-mix(in oklab, var(--c) 42%, var(--ink)); }
+.event:hover { background: color-mix(in oklab, var(--c) 31%, var(--card-plain)); }
+.event.over { background: color-mix(in oklab, var(--c) 9%, var(--card-plain)); color: color-mix(in oklab, var(--c) 16%, var(--ink-soft)); }
+[data-events=solid] .event:not(.reminder, .pile, .timed, .agenda), .event.open:not(.agenda) { background: var(--c); color: oklch(from var(--c) clamp(.16, (.71 - l) * 1000, 1) 0 0); }
+[data-events=solid] .event.over:not(.reminder, .pile, .timed, .agenda) { opacity: .6; }
+.event b { font-weight: 600; font-size: .82rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow: hidden; text-overflow: ellipsis; }
+.event small { flex: none; font-size: .74rem; color: inherit; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.block { position: absolute; top: calc(var(--from) / 60 * var(--hour)); height: max(1.12rem, calc(var(--long) / 60 * var(--hour) - 2px)); left: calc(var(--x) * (100% - var(--pile)) + 2px); width: calc(var(--w) * (100% - var(--pile)) - 4px);
+  flex-direction: column; align-items: stretch; padding: .16rem .2rem 0 .42rem; line-height: 1.2; }
+.block::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--c); }
+[data-events=solid] .block::before { background: currentColor; opacity: .5; }
+.block:hover { z-index: 1; box-shadow: var(--lift); }
+.block.short { flex-direction: row; align-items: center; gap: .45rem; padding-block: 0; }
+.event.reminder:not(.agenda, .open) { background: var(--card-plain); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--c) 48%, transparent); color: var(--accent-ink); }
+.event.reminder:not(.agenda, .open):hover { background: color-mix(in oklab, var(--c) 12%, var(--card-plain)); }
+.reminder.block::before { display: none; }
+.pile { --c: var(--accent); position: absolute; right: 2px; width: calc(1.7rem - 4px); top: calc(var(--from) / 60 * var(--hour)); height: calc(var(--long) / 60 * var(--hour) - 2px); flex-direction: column; gap: .22rem; padding-top: .2rem; font-size: .76rem; font-weight: 620; line-height: 1.2; }
+.pile i { width: .4rem; height: .4rem; border-radius: 50%; }
+.spot { position: absolute; inset-inline: 0; top: calc(var(--from) / 60 * var(--hour)); height: 1.5px; background: var(--accent); pointer-events: none; }
+.spot b { position: absolute; left: 0; bottom: 100%; padding: 0 .4rem; border-radius: .5rem .5rem .5rem 0; background: var(--accent); color: var(--on-accent); font-size: .7rem; line-height: 1.5; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ghost { position: absolute; z-index: 4; inset-inline: 2px; top: calc(var(--from) / 60 * var(--hour)); height: calc(var(--long) / 60 * var(--hour) - 2px); display: grid; align-content: start; padding: .16rem .45rem; border-radius: var(--r-low); background: color-mix(in oklab, var(--accent) 24%, var(--card-plain)); box-shadow: inset 0 0 0 1.5px var(--accent), var(--glow); color: var(--accent-ink);
+  font-size: .8rem; line-height: 1.25; font-variant-numeric: tabular-nums; pointer-events: none; }
+.ghost small { color: inherit; opacity: .8; }
+.ghost.short { padding: 0; }
+.ghost.short b { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; padding: 0 .45rem; border-radius: inherit; background: inherit; box-shadow: inherit; white-space: nowrap; }  /* readable, also over a narrow day */
+.column:last-child .ghost.short b { inset: 0 0 0 auto; }
+.ghost.short small { display: none; }
+
+/* -- a month -- */
+.chip-event { width: 100%; gap: .4rem; padding: 0 .45rem; border-radius: calc(var(--r-low) * .7); height: 1.35rem; flex: none; }
+.chip-event b { flex: 1; font-size: .78rem; line-height: 1.35rem; }
+.chip-event.timed:not(.open) { background: none; box-shadow: none; padding-left: .25rem; color: var(--ink); }
+.chip-event.timed:not(.open):hover { background: color-mix(in oklab, var(--c) 14%, transparent); }
+.chip-event.timed::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--c); flex: none; }
+.chip-event.timed b { font-weight: 480; }
+.chip-event.over { color: var(--ink-faint); }
+.chip-event.timed.over::before { opacity: .5; }
+@container (width < 8.2rem) { .chip-event.timed small { display: none; } }
+.month-view { display: grid; grid-template-rows: 2.2rem minmax(0, 1fr); }
+.names, .cells { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.names { align-items: center; justify-items: center; font-size: .8rem; font-weight: 560; color: var(--ink-soft); }
+.cells { grid-template-rows: repeat(var(--weeks), minmax(0, 1fr)); }
+.cell { container-type: inline-size; display: flex; flex-direction: column; align-items: flex-start; gap: .12rem; min-width: 0; padding: .25rem .35rem; box-shadow: inset 0 1px 0 var(--line); overflow: hidden; transition: background var(--fast); }
+.cell:hover { background: var(--fill); }
+.cell.chosen { background: color-mix(in oklab, var(--accent) 7%, transparent); }
+.cell.other > * { opacity: .45; }
+.number { min-width: 1.7rem; height: 1.7rem; justify-content: center; border-radius: 1rem; font-size: .9rem; flex: none; font-variant-numeric: tabular-nums; }
+.number:hover { background: var(--fill-more); }
+.today .number { background: var(--grad); color: var(--on-accent); font-weight: 620; box-shadow: var(--glow); }
+.area .more { height: 1.35rem; padding: 0 .5rem; border-radius: 1rem; font-size: .76rem; font-weight: 560; color: var(--ink-soft); white-space: nowrap; }
+.area .more:hover { background: var(--accent-soft); color: var(--accent-ink); }
+
+/* -- a list of days -- */
+.list-view { overflow-y: auto; padding: 0 1.5rem 1.5rem; }
+.list-view .empty { height: 100%; }
+.list-view section { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: .8rem; padding: .8rem 0; }
+.list-view section + section { box-shadow: inset 0 1px 0 var(--line); }
+.list-view header { position: sticky; top: .8rem; align-self: start; display: flex; align-items: center; gap: .7rem; }
+.list-view header b { width: 2.6rem; text-align: right; font-size: 2rem; font-weight: 320; letter-spacing: -.04em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.list-view header span { display: grid; font-weight: 600; line-height: 1.3; }
+.list-view header small { font-weight: 400; }
+.list-view .today header { color: var(--accent-ink); }
+.list-view section > div { display: grid; gap: .15rem; }
+.list-view section p { padding: .7rem .8rem; color: var(--ink-soft); }
+.agenda { width: 100%; min-height: 2.9rem; gap: .85rem; padding: .3rem .8rem; background: none; color: var(--ink); border-radius: var(--r-mid); }
+.agenda:hover, .agenda.open { background: var(--fill); }
+.agenda.over { background: none; color: var(--ink-faint); }
+.agenda.going, .agenda.going:hover { background: color-mix(in oklab, var(--c) 14%, transparent); }
+.agenda time { width: 9.2rem; flex: none; font-size: .88rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.agenda i { width: .25rem; align-self: stretch; margin: .25rem 0; border-radius: 1rem; background: var(--c); flex: none; }
+.agenda.over i { opacity: .4; }
+.agenda span { flex: 1; min-width: 0; line-height: 1.3; }
+.agenda b { font-size: 1rem; font-weight: 560; }
+.agenda small { display: block; font-size: .83rem; overflow: hidden; text-overflow: ellipsis; }
+.agenda small:empty { display: none; }
+.agenda > .icon { color: var(--ink-faint); }
+
+/* -- one event -- */
+.event-card { width: 20.5rem; max-width: calc(100vw - 2rem); padding: 1.1rem; gap: .55rem; }
+.event-card:popover-open { display: grid; }
+.event-card header { display: flex; gap: .75rem; align-items: center; margin-bottom: .25rem; }
+.event-card .badge { --tone: var(--c); }
+.event-card h3 { font-size: 1.12rem; color: var(--ink); overflow-wrap: anywhere; user-select: text; line-height: 1.3; }
+.event-card p { display: flex; gap: .65rem; align-items: center; }
+.event-card p .icon { color: var(--ink-faint); }
+.event-card .actions { margin-top: .5rem; }
+dialog.editor { width: 33rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2.4rem); overflow: auto; }
+.editor form { display: grid; gap: 1rem; }
+.editor .row { display: flex; justify-content: space-between; align-items: center; }
+.editor .row small { margin-left: .7rem; }
+.editor .segments { display: flex; }
+.editor .segments button { flex: 1; }
+.editor .when { display: flex; gap: .6rem; }
+.editor .when .field { flex: 1; }
+.editor .when .field:first-child { flex: 1.35; }
+.pick { height: 2.4rem; padding: 0 .85rem; gap: .5rem; border-radius: var(--r-mid); background: var(--fill); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pick:hover { background: var(--fill-more); }
+.pick .icon { color: var(--accent-ink); }
+.pick-card { padding: .9rem 1.1rem; --dial: 2.7rem; }
+:is(.pick-card, .when-picker) .little-month { width: 15.5rem; height: 16.5rem; }
+:is(.pick-card, .when-picker) .days .chosen { background: var(--grad); color: var(--on-accent); }
+:is(.pick-card, .when-picker) .days .today:not(.chosen) { background: none; color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.kinds { display: flex; gap: .4rem; flex-wrap: wrap; }
+.kinds button { gap: .45rem; height: 2.05rem; padding: 0 .85rem 0 .65rem; border-radius: 2rem; background: color-mix(in oklab, var(--c) 10%, transparent); }
+.kinds i { width: .75rem; height: .75rem; border-radius: 50%; background: var(--c); }
+.kinds [aria-checked=true] { background: color-mix(in oklab, var(--c) 24%, transparent); box-shadow: inset 0 0 0 1.5px var(--c); }
+.weekdays { display: flex; gap: .35rem; }
+.weekdays .chip { flex: 1; justify-content: center; padding: 0; }

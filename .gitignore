@@ -1,0 +1,17 @@
+# What Start.cmd downloads, and everything that is yours
+/runtime/
+/engine/
+/brain/
+/ears/
+/voices/
+/data/
+
+__pycache__/
+.pytest_cache/
+rust/target/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+Thumbs.db
+desktop.ini

@@ -1,0 +1,88 @@
+/* Settings. */
+
+.settings { flex: 1; min-height: 0; display: flex; }
+.settings > aside { width: 15.2rem; flex: none; padding: .2rem 0 1rem 1.6rem; display: flex; flex-direction: column; gap: .7rem; }
+.settings nav { --row: calc(1.85rem + 1rem * var(--room)); width: auto; }
+.settings nav button { padding: 0 .55rem; gap: .7rem; }
+.settings nav .badge { width: 1.85rem; height: 1.85rem; border-radius: min(.6rem, var(--r-mid)); }
+.settings nav .badge .icon { width: 1.05rem !important; height: 1.05rem !important; }
+.hits { display: grid; align-content: start; gap: 2px; min-height: 0; overflow-y: auto; }
+.hits button { display: grid; width: 100%; padding: .42rem .75rem; border-radius: var(--r-mid); text-align: left; line-height: 1.3; }
+.hits button:is(:hover, :focus-visible) { background: var(--accent-soft); }
+.hits :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hits b { font-weight: 560; }
+.hits p { padding: .6rem .75rem; color: var(--ink-soft); }
+.pane { padding-left: 1.8rem; }
+.part { max-width: 46rem; margin: 0 auto; display: grid; gap: calc(var(--gap) * 1.1); padding-bottom: 1rem; }
+.part > header { display: flex; align-items: center; gap: .95rem; padding: .1rem .3rem .2rem; }
+.part > header .badge { width: 2.9rem; height: 2.9rem; border-radius: min(1rem, var(--r-mid)); }
+.part > header .badge .icon { width: 1.5rem !important; height: 1.5rem !important; }
+.part > header p { color: var(--ink-soft); }
+.part h2 { font-size: 1.35rem; line-height: 1.3; }
+.part .group { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+.group h3 { padding-left: 1.1rem; }
+.group > .card { padding: .25rem 1.1rem; }
+.part .row { display: flex; align-items: center; justify-content: space-between; gap: 1.4rem; min-height: calc(2.1rem + 1rem * var(--room)); padding: .45rem 0; position: relative; }
+.part .row:not([hidden]) ~ .row::before, .part .row:not([hidden]) ~ .order::before { content: ""; position: absolute; inset: 0 0 auto; border-top: 1px solid var(--line); }
+.part .row > span:first-of-type { display: grid; flex: 1; min-width: 8rem; line-height: 1.35; }
+.part .row:has(> .segments) { flex-wrap: wrap; row-gap: .4rem; }  /* large letters: the choices go below, none is cut */
+.part .row.tall { flex-direction: column; align-items: stretch; gap: .6rem; padding: .7rem 0; }
+.found { position: relative; }
+.found::after { content: ""; position: absolute; z-index: 1; inset: 1px -.7rem; border-radius: var(--r-mid); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); pointer-events: none; animation: found 1.8s ease-in forwards; }
+@keyframes found { 0%, 55% { opacity: 1; } to { opacity: 0; } }
+
+/* a theme, as a small window that wears it: the same colours the real one makes of them */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: 1rem .95rem; padding: .95rem 0; }
+.theme { position: relative; }
+.theme > button:first-child { display: grid; gap: .45rem; justify-items: center; width: 100%; font-size: .88rem; border-radius: var(--r-mid); }
+.mini { --accent: oklch(from var(--pick) min(l, .8) c h); --haze: var(--tint); --card-plain: color-mix(in oklab, var(--tint) 5%, #fff); --mark: rgb(0 0 0 / .17);
+  --partner: oklch(from var(--accent) calc(l + .05) c calc(h - 34 + 68 * clamp(0, (h - 118) * 1000, 1) * clamp(0, (325 - h) * 1000, 1)));
+  width: 100%; aspect-ratio: 16 / 10.2; display: grid; grid-template: 1.35fr 1fr / 28% 1fr 1fr; gap: .32rem; padding: .38rem; border-radius: var(--r-mid); overflow: hidden;
+  background: color-mix(in oklab, var(--haze) 24%, #f8f8fa); box-shadow: 0 0 0 1px var(--line); transition: box-shadow var(--fast), scale var(--calm) var(--spring); }
+.mini.dark { --accent: oklch(from var(--pick) max(l, .6) c h); --haze: oklch(from var(--tint) min(l, .5) min(c * 1.9, max(c, .13)) h); --card-plain: color-mix(in oklab, var(--haze) 14%, #252528); --mark: rgb(255 255 255 / .22); background: color-mix(in oklab, var(--haze) 20%, #161618); }
+.mini.glow { background-image: radial-gradient(circle at 0 0, color-mix(in oklab, var(--haze) 70%, transparent), transparent 62%), radial-gradient(circle at 100% 110%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 60%); }
+.mini.picture { background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / .2)), var(--p) center / cover; }
+.mini.dark.picture { background: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .3)), var(--p) center / cover; }
+.mini i { border-radius: .34rem; background: color-mix(in srgb, var(--card-plain) 86%, transparent); }
+.mini b { display: block; height: .2rem; border-radius: 1rem; background: var(--mark); }
+.mini i:nth-child(1) { grid-row: 1 / 3; display: grid; align-content: start; gap: .24rem; padding: .3rem .26rem; }
+.mini i:nth-child(1) b:first-child { width: .66rem; height: .66rem; background: linear-gradient(135deg, var(--accent), var(--partner)); }
+.mini i:nth-child(1) b:nth-child(2) { height: .42rem; background: linear-gradient(135deg, var(--accent), var(--partner)); }
+.mini i:nth-child(1) b:nth-child(4) { width: 70%; }
+.mini i:nth-child(2) { grid-column: 2 / 4; background: linear-gradient(120deg, var(--accent), var(--partner)); }
+.mini i:nth-child(n + 3) { padding: .34rem .3rem; }
+.mini i:nth-child(3) b { width: 62%; background: var(--accent); }
+.mini i:nth-child(4) b { width: 80%; }
+.theme > button:hover .mini { scale: 1.025; }
+.theme [aria-pressed=true] { font-weight: 620; }
+.theme [aria-pressed=true] .mini { box-shadow: 0 0 0 2px var(--ring, #fff), 0 0 0 4.5px var(--accent); }
+[data-mode=dark] .theme { --ring: #252528; }
+.theme > .round { position: absolute; top: -.5rem; right: -.5rem; width: 1.5rem; height: 1.5rem; background: var(--card-plain); box-shadow: 0 1px 5px rgb(0 0 0 / .3); opacity: 0; }
+.theme:hover > .round, .theme > .round:focus-visible { opacity: 1; }
+
+.strip { display: flex; gap: .55rem; overflow-x: auto; padding: 4px 4px 8px; margin: 0 -4px; }
+.strip button { height: 4.4rem; min-width: 3.1rem; border-radius: var(--r-low); overflow: hidden; flex: none; background: var(--fill); justify-content: center; font-size: .85rem; }
+.strip button:not(:has(img)) { padding: 0 .9rem; }
+.strip img { height: 100%; width: auto; max-width: 8rem; object-fit: cover; }
+.strip [aria-checked=true] { box-shadow: 0 0 0 2px var(--card-plain), 0 0 0 4px var(--accent); }
+.order { position: relative; padding: .1rem 0; }
+.order .row { gap: .2rem !important; }
+.order .row > span { padding-left: .7rem; }
+.order .round .icon { rotate: 90deg; }
+
+/* what a choice looks like, before you go and see */
+.preview.talk { max-width: none; padding: 1.2rem 1.4rem .9rem; border-radius: var(--r); background: var(--fill); }
+.preview.day { position: relative; height: calc(2.5 * var(--hour) + 1.6rem); padding: .8rem 1rem .8rem 3.9rem; overflow: hidden; }
+.preview.day .gutter { position: absolute; inset: .8rem auto auto 0; width: 3.9rem; }
+.preview.day .column { height: 100%; border: 0; background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px var(--hour)); }
+.preview.day .event { display: flex; }
+.preview.desk { display: flex; align-items: flex-end; justify-content: center; gap: .4rem; height: 13rem; border-radius: var(--r); overflow: hidden; background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 24%, var(--card-plain)), color-mix(in oklab, var(--partner) 34%, var(--card-plain))); box-shadow: inset 0 -1.5rem 0 rgb(0 0 0 / .12); }
+.preview.desk img { object-fit: contain; margin-bottom: 1.5rem; transition: opacity var(--fast); }
+.preview.desk span { align-self: center; padding: .5rem .85rem; border-radius: 1rem 1rem .3rem 1rem; background: var(--card-plain); box-shadow: var(--lift); font-size: .88rem; }
+.event-colors { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
+.event-colors label { display: flex; align-items: center; gap: .55rem; }
+.meter { position: relative; height: .6rem; margin: 0 4.7rem .5rem 0; border-radius: 1rem; background: var(--fill-more); overflow: clip; overflow-clip-margin: .25rem; }
+.meter i { position: absolute; inset: 0; border-radius: 1rem; background: var(--green); transform-origin: 0 50%; scale: 0 1; transition: scale .25s linear, background .2s; }
+.meter.over i { background: var(--bad); }
+.meter b { position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; background: var(--ink); }
+.part .tall .slider { width: 100%; }

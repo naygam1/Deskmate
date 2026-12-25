@@ -1,0 +1,110 @@
+/* Chat: the conversation, the box to write in, and the character beside it. */
+
+@property --cut-x { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cut-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.chat { flex: 1; min-height: 0; display: flex; gap: 1.2rem; padding: 0 1.6rem 1.2rem 0; overflow: hidden; }
+.chat .middle { position: relative; flex: 1; min-width: 0; display: flex; }
+.chat .room { position: relative; --end: calc(var(--below, 3.4rem) + .8rem); display: flex; flex-direction: column; padding: .5rem calc(1.6rem - 12px) var(--end) 1.6rem; mask: linear-gradient(to bottom, transparent, #000 1.2rem, #000 calc(100% - var(--end)), transparent calc(100% - var(--end) + 2.4rem)); }
+.talk { width: 100%; max-width: var(--chat-width); margin: auto auto 0; display: flex; flex-direction: column; font-size: var(--chat-size); will-change: transform; }
+.talk > .daymark { align-self: center; margin: 1.5rem 0 .3rem; padding: .16rem .85rem; border-radius: 2rem; background: color-mix(in oklab, var(--accent) 9%, transparent); color: var(--ink-soft); font-size: .78rem; font-weight: 560; }
+.talk > .daymark:is(:has(+ .daymark), :last-child) { display: none; }
+.talk > .note { align-self: center; max-width: 80%; margin-top: .9rem; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.message { position: relative; display: flex; align-items: flex-end; gap: .65rem; padding-top: 1rem; outline: 0; transform-origin: 0 100%; }
+.message.you { flex-direction: row-reverse; transform-origin: 100% 100%; }
+.message.more { padding-top: .22rem; }
+.message .face { width: 2.2rem; height: 2.2rem; flex: none; margin-bottom: 1.35rem; }
+.message:has(+ .message.more) .when { display: none; }
+.message:has(+ .message.more) .face { visibility: hidden; margin-bottom: 0; height: 0; }
+.timeless .when { display: none; }
+.timeless .message .face, .message:not(:has(.when)) .face { margin-bottom: 0; }
+.faceless .message .face { display: none; }
+.said { position: relative; display: grid; justify-items: start; max-width: min(80%, 44rem); min-width: 0; }
+.you .said { justify-items: end; }
+.said > .label { grid-row: 1; padding: 0 .8rem .25rem; color: var(--accent-ink); }
+.said > .photo { grid-row: 2; max-width: 17rem; max-height: 17rem; margin-bottom: .3rem; border-radius: var(--bubble-round); box-shadow: var(--lift); }
+.said > .bubble { grid-row: 3; }
+.said > .when { grid-row: 4; height: 1.35rem; padding: .18rem .8rem 0; font-size: .74rem; line-height: 1; color: var(--ink-faint); font-variant-numeric: tabular-nums; transition: opacity var(--calm); }
+.writing .when { opacity: 0; }
+
+.bubble { --near: calc(var(--bubble-round) * .36); position: relative; padding: .6em 1em; border-radius: var(--bubble-round); background: var(--hers); color: oklch(from var(--hers) clamp(.2, (.68 - l) * 1000, .97) 0 0); box-shadow: 0 1px 2px rgb(from var(--shadow) r g b / .1), 0 8px 20px -14px rgb(from var(--shadow) r g b / .45);
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; cursor: text; line-height: 1.47; }
+.you .bubble { background: linear-gradient(165deg, color-mix(in oklab, var(--mine) 88%, #fff), var(--mine) 70%); color: oklch(from var(--mine) clamp(.16, (.71 - l) * 1000, 1) 0 0); box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--mine) 75%, transparent); }
+/* one person going on: the corners between their bubbles stay close */
+.mate.more .bubble { border-top-left-radius: var(--near); }
+.mate:has(+ .message.more) .bubble { border-bottom-left-radius: var(--near); }
+.you.more .bubble { border-top-right-radius: var(--near); }
+.you:has(+ .message.more) .bubble { border-bottom-right-radius: var(--near); }
+[data-bubble=tail] .mate:not(:has(+ .message.more)) .bubble { border-bottom-left-radius: min(.3rem, var(--near)); }
+[data-bubble=tail] .you:not(:has(+ .message.more)) .bubble { border-bottom-right-radius: min(.3rem, var(--near)); }
+[data-bubble=plain] .mate .bubble { background: none; box-shadow: none; color: inherit; padding-left: .2em; }
+[data-bubble=line] .mate .bubble { background: none; box-shadow: inset 0 0 0 1.5px var(--fill-more); color: inherit; }
+[data-bubble=line] .you .bubble { background: none; box-shadow: inset 0 0 0 1.5px var(--mine); color: inherit; }
+.message.bad .bubble { background: color-mix(in oklab, var(--bad) 13%, var(--card-plain)); color: var(--bad); }
+.message:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* while words come: what is new is uncovered, nothing jumps (chat.js, fill) */
+.writing:not(.thinking) .bubble { clip-path: inset(-4px calc(var(--cut-x) - 4px) calc(var(--cut-y) - 4px) -4px round var(--bubble-round)); }
+.bubble .new { animation: fade var(--slow) var(--ease) backwards; }
+@keyframes fade { from { opacity: 0; } }
+.message.fresh { animation: arrive var(--slow) var(--spring) backwards; }
+.message.you { --off: 14px; }
+.message.mate { --off: -14px; }
+@keyframes arrive { from { opacity: 0; transform: translateX(var(--off)) scale(.94); } }
+
+/* a thought: a small cloud on its way up */
+.thinking .bubble { padding: .85em 1.15em; border-radius: 2rem; }
+.thinking .bubble::before, .thinking .bubble::after { content: ""; position: absolute; border-radius: 50%; background: inherit; box-shadow: inherit; }
+.thinking .bubble::before { left: -.1rem; bottom: -.28rem; width: .72rem; height: .72rem; }
+.thinking .bubble::after { left: -.62rem; bottom: -.62rem; width: .38rem; height: .38rem; }
+.dots { display: flex; gap: .34em; }
+.dots i { width: .48em; height: .48em; border-radius: 50%; background: var(--accent); opacity: .3; animation: dot 1.5s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .2s; }
+.dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 28% { opacity: .95; transform: translateY(-.16em) scale(1.12); } 60% { opacity: .3; transform: none; } }
+
+.said > .tools { position: absolute; grid-area: 3 / 1; inset: auto auto 0 100%; display: flex; padding: 0 .4rem .15rem; opacity: 0; transition: opacity var(--fast); }
+.you .said > .tools { inset: auto 100% 0 auto; }
+.you .tools button + button, .thinking .tools { display: none; }
+.message:is(:hover, :focus-visible, :focus-within) .tools { opacity: 1; }
+.said > .tools .round { width: 1.95rem; height: 1.95rem; }
+
+.jump { position: absolute; left: 50%; bottom: calc(var(--below, 3.4rem) + .9rem); z-index: 2; translate: -50% 0; height: 2.25rem; padding: 0 1.05rem 0 .75rem; gap: .4rem; font-weight: 560; transition: opacity var(--calm), translate var(--slow) var(--ease), display var(--calm) allow-discrete; }
+.jump.float { border-radius: 2rem; }
+.jump .icon { rotate: 180deg; }
+.jump[hidden] { opacity: 0; translate: -50% .9rem; }
+@starting-style { .jump:not([hidden]) { opacity: 0; translate: -50% .9rem; } }
+.jump.float { background: var(--card-plain); }
+.jump.news { color: var(--accent-ink); box-shadow: var(--high), inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 55%, transparent); }
+
+.composer { position: absolute; inset: auto 0 0; z-index: 2; width: min(var(--chat-width), 100% - 3.2rem); margin: 0 auto; padding: .42rem; transition: box-shadow var(--calm); }
+.composer.float { border-radius: 1.75rem; }
+.composer:focus-within { box-shadow: var(--high), 0 0 0 2px color-mix(in oklab, var(--accent) 45%, transparent); }
+.composer .bar { display: flex; align-items: flex-end; gap: .15rem; }
+.composer .bar .round { width: 2.5rem; height: 2.5rem; }
+.composer textarea { flex: 1; min-width: 0; field-sizing: content; resize: none; min-height: 2.5rem; max-height: 11.6rem; padding: .6rem .5rem; line-height: 1.3rem; user-select: text; cursor: text; }
+.composer textarea:focus-visible { outline: 0; }
+.press { display: grid; place-content: center; }
+.press .icon { grid-area: 1 / 1; opacity: 0; transform: scale(.3) rotate(-70deg); transition: opacity var(--calm), transform var(--slow) var(--spring); }
+.press[data-is=send] .icon:nth-child(1), .press[data-is=stop] .icon:nth-child(2), .press[data-is=talk] .icon:nth-child(3), .press[data-is=type] .icon:nth-child(4) { opacity: 1; transform: none; }
+.press[data-is=stop] .icon { fill: currentColor; }
+.attached .photo { position: relative; width: 5rem; height: 5rem; margin: .35rem .35rem .55rem; animation: arrive var(--slow) var(--spring) backwards; }
+.attached img { width: 100%; height: 100%; object-fit: cover; border-radius: .9rem; }
+.attached .round { position: absolute; top: -.5rem; right: -.5rem; width: 1.6rem; height: 1.6rem; background: var(--card-plain); color: var(--ink); box-shadow: 0 1px 5px rgb(from var(--shadow) r g b / .5); }
+
+.blank { position: absolute; inset: 0 0 calc(var(--below, 3.4rem) + .5rem); display: grid; align-content: center; justify-items: center; gap: .3rem; padding: 0 1.6rem; text-align: center; }
+.blank .figure { height: min(30vh, 15rem); margin-bottom: .5rem; }
+.blank p { color: var(--ink-soft); margin-bottom: 1rem; }
+.starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .6rem; width: min(33rem, 100%); }
+.starters .tile { padding: .62rem .8rem; text-align: left; background: var(--card); box-shadow: var(--lift); }
+.starters .tile:hover { background: var(--card-plain); box-shadow: var(--lift), inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 35%, transparent); }
+
+.beside { width: 16.5rem; flex: none; display: flex; flex-direction: column; overflow: hidden; }
+.chat.wide .beside { display: none; }
+.portrait { flex: 1; min-height: 0; width: 100%; overflow: hidden; }
+.portrait:active:not(:disabled) { scale: 1; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; transition: scale var(--slow) var(--ease); }
+.portrait:hover img { scale: 1.03; }
+.portrait img.cutout { object-fit: contain; object-position: 50% 100%; padding-top: 1.5rem; }
+.beside .who { display: grid; padding: .85rem 1.15rem 1rem; }
+.beside .who b { font-size: 1.1rem; }
+.beside .btn { justify-content: center; height: 2.7rem; margin: -.15rem 1rem 1rem; }
+@media (width < 1020px) { .beside, .peek { display: none; } }

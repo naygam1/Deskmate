@@ -1,0 +1,29 @@
+/* Characters: the cards, and the form for one. */
+.cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: var(--gap); align-items: stretch; }
+.cast > .card { display: flex; flex-direction: column; gap: .35rem; padding: 0 1.1rem 1.1rem; overflow: hidden; }
+.cast > .chosen { box-shadow: var(--lift), 0 0 0 2px var(--accent); }
+.cast .face { display: grid; place-items: center; height: 13.5rem; margin: 0 -1.1rem .5rem; border-radius: 0; background: var(--accent-soft); color: var(--accent); overflow: hidden; }
+.cast .face img { width: 100%; height: 13.5rem; object-fit: cover; object-position: 50% 20%; transition: scale var(--slow) var(--ease); }
+.cast .face:hover img { scale: 1.04; }
+.cast p { flex: 1; color: var(--ink-soft); font-size: .92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.cast .actions { margin-top: .7rem; }
+.cast .actions .main { flex: 1; justify-content: center; }
+
+dialog.character { width: 38rem; }
+.character form { grid-template-columns: minmax(0, 1fr); }
+.character .slider { width: 100%; }
+.character .when .field:first-child { flex: 1; }
+.character .who { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 1.1rem; align-items: center; }
+.character .who > div { display: grid; gap: .7rem; }
+.character .photo { position: relative; display: grid; place-items: center; height: 11rem; border-radius: var(--r-mid); background: var(--accent-soft); color: var(--accent-ink); overflow: hidden; }
+.character .photo img { width: 100%; height: 11rem; object-fit: contain; object-position: 50% 100%; }
+.character .photo span { display: grid; justify-items: center; gap: .3rem; padding: .3rem .7rem; font-size: .85rem; }
+.character .photo img:not([hidden]) + span { position: absolute; inset: auto 0 0; background: var(--card); opacity: 0; transition: opacity var(--fast); }
+.character .photo:is(:hover, :focus-visible) img + span { opacity: 1; }
+.character textarea { width: 100%; padding: .55rem .75rem; border-radius: var(--r-mid); background: var(--fill); line-height: 1.45; resize: vertical; user-select: text; }
+.character .field small { color: var(--ink-soft); font-size: .82rem; }
+.character .pair select { flex: 1; }
+.character .field > .btn { justify-self: start; align-self: start; }
+.character .when { gap: 1.6rem; }
+.character .actions .note { flex: 1; min-width: 0; text-align: start; }
+.character .actions { position: sticky; bottom: -1.5rem; margin: 0 -1.5rem -1.5rem; padding: .8rem 1.5rem 1.1rem; background: var(--card-plain); }

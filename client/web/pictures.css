@@ -1,0 +1,35 @@
+/* Pictures: the gallery and the big view. */
+
+/* Every picture in its own shape, rows of one height that fill the width. */
+.gallery { --h: 16.5rem; display: flex; flex-wrap: wrap; gap: calc(var(--gap) * .8); }
+.gallery[data-size=small] { --h: 11rem; }
+.gallery[data-size=large] { --h: 25rem; }
+.gallery:has(> button)::after { content: ""; flex: 10000 1 0; }  /* the last row doesn't blow up */
+.gallery > button { flex: var(--ratio) 1 calc(var(--ratio) * var(--h)); aspect-ratio: var(--ratio); min-width: 0; border-radius: var(--r-mid); overflow: hidden; background: var(--fill); box-shadow: var(--lift); content-visibility: auto; }
+.gallery img { width: 100%; height: 100%; object-fit: cover; transition: scale var(--slow) var(--ease); }
+.gallery button:hover img { scale: 1.035; }
+.gallery .away { visibility: hidden; }
+.gallery .empty { flex: 1; min-height: 60vh; }
+
+/* It comes and goes with the picture, so nothing here fades but the dark and the buttons. */
+dialog.viewer { width: 100vw; height: 100vh; max-width: none; max-height: none; padding: 1.5rem 4.6rem 1.2rem; background: none; color: #fff; overflow: hidden; opacity: 1; scale: 1; transition: none; }
+dialog.viewer[open] { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: .9rem; }
+@starting-style { dialog.viewer[open] { opacity: 1; scale: 1; } }
+dialog.viewer::backdrop { background: rgb(14 11 15 / .9); }
+dialog.viewer.going::backdrop { opacity: 0; }
+.easel { container-type: size; display: grid; place-items: center; touch-action: none; }
+.easel img { grid-area: 1 / 1; width: min(100cqw, 100cqh * var(--ratio), var(--wide) * 1.5); aspect-ratio: var(--ratio); border-radius: var(--r-mid); box-shadow: 0 20px 70px rgb(0 0 0 / .45); will-change: transform; }
+.viewer > .round { position: absolute; top: 44%; color: #fff; background: rgb(255 255 255 / .14); width: 2.8rem; height: 2.8rem; }
+.viewer > .round:hover { background: rgb(255 255 255 / .28); color: #fff; }
+.viewer > .back { left: 1.1rem; }
+.viewer > .forth { right: 1.1rem; }
+.viewer > .close { top: .9rem; right: 1.1rem; }
+.viewer > :not(.easel) { transition: opacity var(--fast); }
+@starting-style { .viewer > :not(.easel) { opacity: 0; } }
+.going > :not(.easel) { opacity: 0; }
+.under { display: grid; justify-items: center; gap: .55rem; }
+.under small { color: rgb(255 255 255 / .7); font-variant-numeric: tabular-nums; }
+.under .actions { justify-content: center; }
+.under .chip:not([aria-pressed=true]) { background: rgb(255 255 255 / .14); }
+.under .chip:not([aria-pressed=true]):hover { background: rgb(255 255 255 / .26); }
+.under .chip.bad { color: #ff9aa5; }

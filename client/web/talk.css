@@ -1,0 +1,81 @@
+/* Talking out loud: the button in the sidebar, and the view while you talk. */
+
+/* -- the button -------------------------------------------------------------------------------------------- */
+.pill { display: flex; align-items: center; gap: 0; flex: none; width: 100%; height: 2.9rem; padding: 0; border-radius: 3rem; background: var(--grad); color: var(--on-accent); font-weight: 600; white-space: nowrap; app-region: no-drag;
+  box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .28); transition: filter var(--fast), box-shadow var(--fast); }
+.pill:hover { filter: brightness(1.05) saturate(1.05); }
+.pill .open { flex: 1; min-width: 0; height: 100%; gap: .65rem; padding: 0 .35rem; border-radius: inherit; }
+.pill .open > span { overflow: hidden; text-overflow: ellipsis; }
+.pill .disc { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: color-mix(in srgb, currentColor 20%, transparent); transition: scale var(--calm) var(--spring); }
+.pill .open:hover .disc { scale: 1.07; }
+.pill.live .icon:not(.round *), .pill:not(.live) :is(.level, .round) { display: none; }
+.pill .level { display: flex; align-items: center; gap: 2.5px; height: 1.2rem; }
+.pill .level b { width: 3px; height: 100%; border-radius: 3px; background: currentColor; scale: 1 calc(.2 + .8 * var(--level, 0) * var(--share)); transition: scale .1s linear; }
+.pill[data-state=muted] .level { opacity: .5; }
+.pill .round { color: inherit; margin-right: .35rem; background: color-mix(in srgb, currentColor 16%, transparent); animation: appear var(--calm); }
+.pill .round:hover { background: var(--bad); color: #fff; }
+.reins { display: flex; align-items: center; gap: 1.2rem; flex: none; width: 100%; height: 2.3rem; padding: 0 .85rem; border-radius: 3rem; background: color-mix(in srgb, var(--blue) 13%, transparent); color: color-mix(in oklab, var(--blue) 78%, var(--ink)); font-weight: 600; white-space: nowrap; transition: background var(--fast), color var(--fast); }
+.reins:hover { background: color-mix(in srgb, var(--blue) 21%, transparent); }
+.reins[aria-pressed=true] { background: #2f6bb8; color: #fff; }  /* as the bar at its feet */
+[data-rail=slim] #side .reins { justify-content: center; width: 2.9rem; height: 2.9rem; padding: 0; }
+[data-rail=slim] #side .pill { width: 2.9rem; justify-content: center; }
+[data-rail=slim] .pill .open { padding: 0; justify-content: center; }
+[data-rail=slim] .pill :is(.open > span, .round) { display: none; }
+
+/* -- the view ------------------------------------------------------------------------------------------------ */
+#talk { --tone: var(--accent); --next: var(--partner); position: fixed; inset: 0; z-index: 7; isolation: isolate; overflow: hidden; outline: 0; padding: 0 2rem 1.6rem; app-region: no-drag;
+  display: grid; justify-items: center; align-content: center; grid-template-rows: 3.6rem minmax(7.5rem, min(44vh, 30rem)) auto minmax(5.6rem, 11rem) auto; }
+#talk[data-state=hearing] { --tone: var(--blue); --next: var(--violet); }
+#talk[data-state=muted] { --tone: var(--ink-faint); --next: var(--ink-faint); }
+#talk::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--top); app-region: drag; }
+:root:has(#talk:not([hidden])) .says { display: none; }  /* the words are here already */
+#talk .ground { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--page); }
+#talk .ground::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60rem 46rem at 50% 30%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%), linear-gradient(to top, var(--page) 10%, transparent 75%); }
+#talk .air { position: absolute; left: 50%; top: 30%; width: 120vmax; height: 90vmax; translate: -50% -50%; opacity: .45; }
+[data-mode=dark] #talk .air { opacity: .2; }
+#talk .corner { position: absolute; top: .8rem; left: 1rem; color: var(--ink-soft); }
+[data-buttons=mac] #talk .corner { left: auto; right: 1rem; }
+
+#talk .stage { position: relative; grid-row: 2; height: 100%; aspect-ratio: 1; }
+#talk .stage > * { position: absolute; border-radius: 50%; }
+#talk .stage img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 14%; background: linear-gradient(160deg, color-mix(in oklab, var(--partner) 45%, var(--card-plain)), color-mix(in oklab, var(--accent) 40%, var(--card-plain)));
+  box-shadow: 0 0 0 .32rem color-mix(in srgb, var(--card-plain) 88%, transparent), 0 1.6rem 3.4rem -1rem color-mix(in srgb, var(--shadow) 55%, transparent); transition: filter var(--slow); }
+#talk .stage img.cutout { object-fit: contain; object-position: 50% 100%; padding-top: 6%; }
+#talk:is([data-state=muted], [data-state=starting]) .stage img { filter: saturate(.35) brightness(.94); }
+#talk .tide { inset: calc(var(--n) * -9% - 1%); background: color-mix(in oklab, var(--tone), var(--next) calc(var(--n) * 28%)); opacity: calc(.4 - .1 * var(--n)); transition: scale .12s linear, opacity var(--slow), background-color var(--slow); }
+#talk:is([data-state=listening], [data-state=thinking], [data-state=starting]) .tide { opacity: calc(.27 - .07 * var(--n)); }
+#talk[data-state=listening] .tide { animation: talk-wait 3.6s ease-in-out calc(var(--n) * .22s) infinite; }
+@keyframes talk-wait { 50% { transform: scale(1.045); } }
+#talk .spin { inset: -1.15rem; background: conic-gradient(transparent 8%, color-mix(in oklab, var(--partner) 40%, transparent) 45%, var(--accent) 88%, #fff 97%, transparent); mask: radial-gradient(closest-side, transparent calc(100% - .46rem), #000 calc(100% - .42rem)); opacity: 0; transition: opacity var(--slow); }
+#talk:is([data-state=thinking], [data-state=starting]) .spin { opacity: 1; animation: talk-turn 2.6s linear infinite; }
+@keyframes talk-turn { to { rotate: 1turn; } }
+[data-motion=off] #talk * { animation: none; }
+
+#talk .state { grid-row: 3; margin: 2.3rem 0 .9rem; padding: .3rem 1rem; border-radius: 2rem; font-size: .92rem; font-weight: 600; background: color-mix(in oklab, var(--tone) 15%, var(--card-plain)); color: oklch(from var(--tone) min(l, .48) c h); transition: background-color var(--slow), color var(--slow); }
+[data-mode=dark] #talk .state { background: color-mix(in oklab, var(--tone) 24%, var(--card-plain)); color: oklch(from var(--tone) max(l, .82) c h); }
+#talk .words { grid-row: 4; display: flex; flex-direction: column; align-items: center; gap: .45rem; width: min(46rem, 100%); padding-bottom: 1.2rem; overflow: hidden auto; scrollbar-width: none; mask: linear-gradient(#000 calc(100% - 1.2rem), transparent);
+  text-align: center; text-wrap: balance; overflow-wrap: anywhere; user-select: text; }
+#talk .words > * { flex: none; }
+#talk .words > :empty, #talk[data-state=hearing] :is(.her, .note) { display: none; }
+#talk .you { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1.05rem; color: var(--ink-soft); }
+#talk .her, #talk[data-state=hearing] .you { font-size: 1.62rem; line-height: 1.27; font-weight: 620; letter-spacing: -.02em; color: var(--ink); -webkit-line-clamp: 4; }
+#talk:is([data-state=thinking], [data-state=speaking]) .you { animation: talk-settle var(--slow) var(--ease); }  /* your words step back */
+@keyframes talk-settle { from { transform: translateY(1.2rem) scale(1.5); } }
+#talk .her.long { font-size: 1.16rem; line-height: 1.45; font-weight: 520; letter-spacing: 0; }
+#talk .her.idle { font-size: 1.05rem; font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
+#talk .her span { white-space: pre-wrap; animation: talk-lit .4s both; }
+@keyframes talk-lit { from { opacity: .26; } }
+#talk:is([data-state=listening], [data-state=muted]) .her { opacity: .72; }
+
+#talk .dock { grid-row: 5; display: grid; grid-auto-flow: column; gap: 1.4rem; margin-top: 1rem; }
+#talk .call { display: grid; justify-items: center; gap: .45rem; width: 5.6rem; font-size: .85rem; color: var(--ink-soft); white-space: nowrap; border-radius: 1rem; }
+#talk .call i { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--card-plain); color: var(--ink); box-shadow: var(--lift), inset 0 .5px 0 var(--shine); transition: background-color var(--calm), color var(--calm), scale var(--calm) var(--spring); }
+#talk .call:hover:not(:disabled) i { scale: 1.06; }
+#talk .middle i { background: var(--grad); color: var(--on-accent); box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .28); }
+#talk .middle:disabled i { box-shadow: none; }
+#talk .end i { background: var(--bad); color: #fff; box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--bad) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .25); }
+[data-mode=dark] #talk .mute i { background: color-mix(in oklab, var(--wash) 20%, var(--card-plain)); }
+[data-mode=dark] #talk .end i { color: #1d1d1f; }
+#talk .mute i::after { content: ""; position: absolute; width: 1.9rem; height: 2px; border-radius: 2px; background: currentColor; rotate: 45deg; scale: 0 1; transition: scale var(--calm) var(--ease); }
+#talk .call.mute[aria-pressed=true] i { background: var(--ink); color: var(--card-plain); }
+#talk .mute[aria-pressed=true] i::after { scale: 1; }
