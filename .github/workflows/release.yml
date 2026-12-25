@@ -1,0 +1,20 @@
+# A version tag like v1.2 becomes a release: its message is the text, with the program and the phone app to download.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"  # checkout leaves out the tag's message
+          # the folder is called like the one in GitHub's own zip, so that a new version lands on the old one
+          git archive --format=zip --prefix=Deskmate-main/ -o Deskmate.zip "$TAG"
+          gh release create "$TAG" Deskmate.zip android/Deskmate.apk --verify-tag --title "Deskmate ${TAG#v}" --notes-from-tag
