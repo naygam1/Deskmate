@@ -30,6 +30,8 @@ CPP = "https://aka.ms/vc14/vc_redist.x64.exe"  # Microsoft's own link to the new
 HUGGING = "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/"
 HEARING = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/1ab9323565ddb038682214b292f588070a538ce2/"
 VOICES = "https://huggingface.co/rhasspy/piper-voices/resolve/6f75de497640247e030d7607ac2a5fe335b6f8e9/en/"
+VIETNAMESE = "https://huggingface.co/dangvansam/viet-asr/resolve/fe418359e096585707032c023cb4c0b0ff67f43e/int8/"
+VIETNAMESE_VOICE = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Nano/resolve/58743fbdfbc6675cfdbe7b6f6d75489660cb16d9/"
 LEARNING = "https://huggingface.co/KevinAHM/pocket-tts-onnx/resolve/58a6d00cf13d239b6748cb0769f35c580a8f606c/onnx/english_2026-04/"
 LLAMA = "https://github.com/ggml-org/llama.cpp/releases/download/b11669/"
 
@@ -55,6 +57,11 @@ PARTS = [
     Part("Hearing, part 2", "ears/decoder.int8.onnx", HEARING + "decoder.int8.onnx", 7257753, "b6bb64963457237b900e496ee9994b59294526439fbcc1fecf705b31a15c6b4e"),
     Part("Hearing, part 3", "ears/joiner.int8.onnx", HEARING + "joiner.int8.onnx", 1739080, "7946164367946e7f9f29a122407c3252b680dbae9a51343eb2488d057c3c43d2"),
     Part("Hearing, its letters", "ears/tokens.txt", HEARING + "tokens.txt", 9384, "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d"),
+    *(Part(f"Vietnamese hearing, part {n}", f"ears/vi/{name}", VIETNAMESE + name, size, sum) for n, (name, size, sum) in enumerate((
+        ("encoder.int8.onnx", 72828389, "571b7801b887b1ec65630ef3adcf6c3fed610ccdaf4b8c4f8af9d2bbe558331d"),
+        ("decoder.int8.onnx", 4478997, "7158b5a057fc56a03df5a95ebc5307d5a58bd67c3180b80c4068056104a9d41c"),
+        ("joiner.int8.onnx", 4228494, "857ed7495ac0d7b109fe881a45ed56e0b54de279adc35c9364bfc721358f599a"),
+        ("tokens.txt", 106912, "bcf511255ff5a63c6572885accac84265203fba0be304b7243cb912c3975d1e4")), 1)),
     Part("Chess engine", "engine/chess", "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-windows-x86-64-universal.zip", 81431614,
          "3c8bf1f9ea66a09350a40df4f632288285ac206d99f33ab5842c408fc30b48a7", ("stockfish-windows-x86-64-universal.exe", "Copying.txt")),
     Part("Voice: Kristin", "voices/kristin.onnx", VOICES + "en_US/kristin/medium/en_US-kristin-medium.onnx", 63531379, "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4"),
@@ -72,6 +79,16 @@ PARTS = [
         ("tokenizer.model", 59339, "d461765ae179566678c93091c5fa6f2984c31bbe990bf1aa62d92c64d91bc3f6"),
         ("bos_before_voice.npy", 4224, "f46edf4f7007b7ba4ea58831f49d003e59e167b4641c44bb3addfe9231a780b1"),
         ("bundle.json", 24381, "bab643150f437f37df080a710520ff39ed9ebd9a339f8ebdc739f7eddfc28b3f")), 1)),
+    *(Part(f"Vietnamese voices, part {n}", f"voices/vi/{name}", VIETNAMESE_VOICE + name, size, sum) for n, (name, size, sum) in enumerate((
+        ("config.json", 2927, "3762f1716fd8d7a1451ddf2e051c03b0a341e8adda4f1dbd0db0ae9777514e56"),
+        ("constants.npz", 53448, "7c011938effe41687a9af85107a31a040dfcf0fb3d0f048ec10f4fb65c1a8829"),
+        ("text_encoder.onnx", 26519943, "204f02cccae1f16ccb2d3840f05721a37fe250b82cbd456337a0ccb49615e4bf"),
+        ("duration_predictor.onnx", 727809, "20fd7fa60006d0a48ee82e0451b3f920d2052588c083c756cce669f3947c0a68"),
+        ("codec_decoder.onnx", 99319941, "b0ab15e7828a39d53679e25b1ba4ba415a61311307202a6323130b9e1cc3029d"),
+        ("codec_encoder.onnx", 56419417, "195418031f190bf1c72dbfbed8490574754b346769180209a423a96c45caab98"),
+        ("reference_encoder.onnx", 10778145, "6746906bfe857969a2b1b6e9091f1d4a19d9f04af4e187844021272dad4dcd3a"),
+        ("speaker_encoder.onnx", 28303423, "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"),
+        ("vector_estimator.onnx", 155132418, "c6c1d4398ca35d3ad1bd3f0459413d1b975d09e7f2f3a2b4493a7b92bbf6ce93")), 1)),  # last: once it is here, Vietnamese can be picked
     Part("Cutting out pictures", "brain/cutout.onnx", "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-anime.onnx", 176069933, "f15622d853e8260172812b657053460e20806f04b9e05147d49af7bed31a6e99"),
 ]
 

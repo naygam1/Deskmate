@@ -26,12 +26,15 @@ _STOPWORDS = {
     "there", "here", "they", "them", "his", "her", "its", "our", "out", "not",
     "but", "get", "got", "did", "does", "doing", "will", "just", "know", "like",
     "want", "need", "make", "made", "one", "two", "all", "any", "use", "using",
+    *"""mình bạn tôi anh chị em là và thì mà của có không gì nào này đó kia đây vậy thế sao được cho với để khi nếu như cũng đã đang sẽ rồi nữa
+    nhé nha à ạ ơi đi vào lên lại những các một hay hoặc muốn cần biết làm nhớ""".split(),
 }
 
 # Content that must never be persisted even if the user asks us to remember it.
 _SENSITIVE_RE = re.compile(
     r"\b(password|passwd|pwd|api[ _-]?key|secret|token|credential|passphrase|"
-    r"ssn|social security|credit card|card number|cvv|iban|routing number)\b",
+    r"ssn|social security|credit card|card number|cvv|iban|routing number|"
+    r"mật khẩu|mã pin|mã otp|số thẻ|số tài khoản|căn cước|cccd|cmnd)\b",
     re.IGNORECASE,
 )
 
@@ -69,6 +72,7 @@ class MemoryStore:
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._conn.create_function("lower", 1, str.lower, deterministic=True)  # SQLite's own leaves "Đ" and "É" as they are
         with self._lock:
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute(
@@ -212,7 +216,7 @@ class MemoryStore:
 
 
 def _tokens(text: str, limit: int = 8) -> list[str]:
-    words = re.findall(r"[a-z0-9']{3,}", (text or "").lower())
+    words = re.findall(r"[\w']{3,}|\w*[^\W\x00-\x7f]\w*", (text or "").lower())  # Vietnamese says much with two letters: "mẹ", "cá"
     seen: list[str] = []
     for word in words:
         if word in _STOPWORDS or word in seen:

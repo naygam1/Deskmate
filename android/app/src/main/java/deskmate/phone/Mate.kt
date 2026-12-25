@@ -230,15 +230,17 @@ class Mate(private val context: Context, val api: Api, val speaker: Speaker, val
     fun send(raw: String) {
         val text = raw.trim()
         if (text.isEmpty() || answering) return
-        clock(context, text)?.let {  // alarms and timers are for this phone's own clock
-            answer(ask(text, local = true), it, local = true)
-            if (speaks) speaker.speak(it)
-            return
-        }
         answering = true; typing = true
         val mine = ask(text); val now = ++turn; val before = talk
         talk = scope.launch {
+            val line = clock(context, api, text)  // alarms and timers are for this phone's own clock
+            if (line != null) {
+                said.replaceAll { if (it.id == mine) it.copy(local = true) else it }
+                answer(mine, line, local = true)
+                if (now == turn) { typing = false; answering = false; if (speaks) speaker.speak(line) }
+            }
             before?.join()  // told to stop, she still finishes the last reply; the server remembers them in this order
+            if (line != null) return@launch
             var reply = ""
             var spokenTo = 0  // how much of the reply is already being spoken
             val voice = if (speaks && now == turn) speaker.begin() else 0  // told to be quiet half way, she says nothing more of this
@@ -281,7 +283,7 @@ class Mate(private val context: Context, val api: Api, val speaker: Speaker, val
 
     fun askPhoto(uri: Uri, question: String, lost: () -> Unit) {
         if (answering) return
-        val prompt = question.trim().ifBlank { "What's in this picture?" }
+        val prompt = question.trim().ifBlank { own("What's in this picture?", "Trong ảnh này có gì?") }
         answering = true; typing = true
         val mine = ask("Photo · $prompt", local = true); val now = ++turn; val before = talk
         talk = scope.launch {

@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+from server.language import vietnamese
+
 from .checkins import LINES as CHECK_INS
 from .pet import LINES
 
@@ -28,6 +30,8 @@ TENS = ("", "", "twenty", "thirty", "forty", "fifty")
 
 def spoken(minute: int) -> str:
     """A time as it is said: "seven thirty", "eight o'clock", "noon"."""
+    if vietnamese():
+        return clock(minute, False)  # language.say() makes words of that
     hour, rest = divmod(minute, 60)
     if rest == 0 and hour in (0, 12):
         return "noon" if hour else "midnight"
@@ -55,7 +59,7 @@ def ringing(call: dict) -> list[str]:
     """What is said while this rings, in turn."""
     lines = TIMER if call["kind"] == "timer" else MORNING if 240 <= call["minute"] < 720 else LATER
     first, *others = (line.replace("{time}", spoken(call["minute"] or 0)) for line in lines)
-    label = [f"{call['label']}. Remember?"] if call["label"].isascii() and call["label"] else []
+    label = [f"{call['label']}. Remember?"] if call["label"] and (call["label"].isascii() or vietnamese()) else []
     return [first, *label, *others]
 
 

@@ -109,6 +109,10 @@ def test_calendar_requests_are_explicit_and_unambiguous():
     assert parse_plan("add new speakers", monday) is None
     assert parse_plan("remind me to call at 6pm", monday) is None
     assert parse_plan("add gym every Monday at 6", monday) == "unclear"
+    for said, first, start in (("schedule dinner for 7pm tomorrow", date(2026, 12, 15), "19:00"), ("add a movie to my calendar tonight at 9pm", date(2026, 12, 14), "21:00"),
+                               ("add the dentist on friday at 10am", date(2026, 12, 18), "10:00"), ("add a party on 5 January at 7pm", date(2027, 1, 5), "19:00")):
+        plan = parse_plan(said, monday)
+        assert (plan.first, plan.start, plan.repeat) == (first, start, "Once") and "calendar" not in plan.title
     assert parse_plan("add gym on 2026-02-31 7pm", monday) == "unclear"
 
 

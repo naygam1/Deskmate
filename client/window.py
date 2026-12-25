@@ -25,7 +25,7 @@ from types import SimpleNamespace
 
 import segno
 
-from server import character
+from server import character, language
 from server.character import me
 
 from . import app as classic
@@ -759,7 +759,7 @@ class Window(App):
     def do_askPhoto(self, message) -> bool:
         self._check_eyes()
         client, picture = self.client, str(message["picture"])
-        question = str(message.get("text", "")).strip() or "What's in this picture?"
+        question = str(message.get("text", "")).strip() or language.say("What's in this picture?")
         if self.busy or not client:
             return False
         photo = io.BytesIO(base64.b64decode(picture.partition(",")[2], validate=True))
@@ -858,7 +858,7 @@ class Window(App):
 
     def _show_characters(self) -> None:
         chosen = character.current().key
-        self.push(characters=[{**one.shown(), "chosen": one.key == chosen,
+        self.push(characters=[{**one.shown(), "chosen": one.key == chosen, "voice": one.voice if one.voice == "own" else voice.here(one.voice),
                                "face": shown_picture(one.face, one.face.stat().st_mtime_ns, (360, 360)) if one.face else ""} for one in character.every()],
                   voices=voice.voices())
 
@@ -884,11 +884,14 @@ class Window(App):
         saved = character.save(message["character"], str(message.get("key") or ""))
         source = Path(message["file"]) if message.get("file") else None
         if like and like.key != saved.key:
-            for name in (character.VOICE, *(() if source else character.PICTURES)):
+            for name in (character.VOICE, character.VIETNAMESE_VOICE, *(() if source else character.PICTURES)):
                 if (like.folder / name).is_file():
                     shutil.copyfile(like.folder / name, saved.folder / name)
         if message.get("learned"):
             shutil.move(NEW_VOICE, saved.folder / character.VOICE)
+            (saved.folder / character.VIETNAMESE_VOICE).unlink(missing_ok=True)
+            if (vietnamese := NEW_VOICE.with_suffix(".vi.npy")).is_file():
+                shutil.move(vietnamese, saved.folder / character.VIETNAMESE_VOICE)
 
         def work() -> str:
             try:
@@ -982,7 +985,7 @@ class Window(App):
         config = load_config()
         values = {key: config.get(key, usual) for key, usual in SWITCHES.items()}
         values.update({key: config.get(key, usual) for key, (usual, _check) in CHOICES.items()})
-        return {**values, "watch": self.watching, "quiet": str(values["quiet"]).split("-"),
+        return {**values, "language": "vi" if language.vietnamese() else "en", "watch": self.watching, "quiet": str(values["quiet"]).split("-"),
                 "autostart": autostart.enabled(), "speak": self.speak_var.get(),
                 "has_voice": bool(self.voice), "through": bool(self.pet and self.pet.through),
                 "exclude": config.get("exclude", []), "phone": {"on": bool(config.get("phone")), **self.home.phone()} if self.home else None,
@@ -1001,6 +1004,11 @@ class Window(App):
         elif key == "through":
             if self.pet and self.pet.through != bool(value):
                 self.toggle_through()
+        elif key == "language":
+            if value == "vi" and not voice.knows_vietnamese():
+                raise ValueError("Vietnamese isn't on this PC yet. Run Start again to download it.")
+            language.choose(str(value))
+            self._new_language()
         elif key in SWITCHES:
             save_config(**{key: bool(value)})
         elif key in CHOICES:
@@ -1030,6 +1038,20 @@ class Window(App):
         elif key in ("talk_over", "talk_pause") and self.talk:
             self.talk.settle(load_config())
         return self.do_settings(message)
+
+    def _new_language(self) -> None:
+        """What was said in the other one is no example any more."""
+        if self.talk:
+            self.talk.end()
+        self.hush()
+        if self.eyes:
+            self.eyes.recent = []
+        self.remarks, self.her_lines = [], []
+        self._show_characters()  # they have other voices now
+        line = "From now on I speak English."
+        if self.pet:
+            self.pet.say(line)
+        self.speak(line)
 
     def do_clearIgnored(self, message) -> dict:
         save_config(exclude=[])

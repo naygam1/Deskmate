@@ -77,6 +77,9 @@ class Api(var base: String, var session: String = "", var away: String = "") {
         open("POST", "/api/voice/speak", JSONObject().put("text", text).toString().toByteArray(), 60000)
             .let { c -> c.inputStream.use { it.readBytes() } }
 
+    /** Something wanted in Vietnamese, as the English command. */
+    fun english(text: String): String = JSONObject(call("POST", "/api/english", JSONObject().put("message", text))).getString("text")
+
     fun obj(path: String) = JSONObject(call("GET", path))
     fun arr(path: String) = JSONArray(call("GET", path))
 

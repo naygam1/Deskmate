@@ -18,6 +18,7 @@ from pathlib import Path
 
 from server.character import unnamed
 
+from . import meant
 from .windows import BROWSER_TAIL, page, programs
 
 _LEAD = re.compile(
@@ -68,9 +69,10 @@ class Control:
             action, until = self._pending
             self._pending = None
             if self.clock() < until:
-                if low in ("yes", "y", "yeah", "yep", "do it", "confirm", "ok", "okay", "sure"):
+                word = {"y": "yes", "n": "no"}.get(low) or meant.word(message, asked="?")
+                if word == "yes":
                     return Result(self._safely(action))
-                if low in ("no", "n", "nope", "cancel", "stop", "don't", "never mind"):
+                if word in ("no", "stop"):
                     return Result("Fine, leaving it.")
 
         for pattern, method in self._PATTERNS:

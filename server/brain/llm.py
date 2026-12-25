@@ -42,8 +42,8 @@ class LLMProvider(abc.ABC):
     model: str = ""
 
     @abc.abstractmethod
-    def complete(self, system_prompt: str, messages: list[dict[str, str]]) -> str:
-        """Return assistant text for the given conversation, or raise LLMError."""
+    def complete(self, system_prompt: str, messages: list[dict[str, str]], **options) -> str:
+        """Return assistant text for the given conversation, or raise LLMError. `options` go to the engine: temperature, max_tokens."""
 
     def stream(self, system_prompt: str, messages: list[dict[str, str]]) -> Iterator[str]:
         text = self.complete(system_prompt, messages)
@@ -83,7 +83,7 @@ class MockProvider(LLMProvider):
     name = "mock"
     model = "mock-echo"
 
-    def complete(self, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, system_prompt: str, messages: list[dict[str, str]], **options) -> str:
         last = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "").strip()
         return f"(mock) Noted: {last}" if last else "You went quiet on me... say something?"
 
@@ -114,10 +114,10 @@ class LocalProvider(LLMProvider):
             raise LLMUnavailableError(answer.get("say") or "the model didn't start")
         return json.loads(answer["say"])
 
-    def _lines(self, system_prompt: str, messages: list[dict[str, str]]) -> Iterator[str]:
+    def _lines(self, system_prompt: str, messages: list[dict[str, str]], options: dict) -> Iterator[str]:
         engine = self._engine()
         body = {"messages": _chat_messages(system_prompt, messages), "temperature": self.temperature, "max_tokens": self.max_tokens, "stream": True,
-                "chat_template_kwargs": {"enable_thinking": False}}
+                "chat_template_kwargs": {"enable_thinking": False}, **options}
         request = urllib.request.Request(engine["url"] + "/v1/chat/completions", json.dumps(body).encode(),
                                          {"Content-Type": "application/json", "Authorization": f"Bearer {engine['key']}"})
         try:
@@ -133,8 +133,8 @@ class LocalProvider(LLMProvider):
         except (OSError, ValueError) as exc:
             raise LLMError(f"the answer broke off ({exc})") from exc
 
-    def stream(self, system_prompt: str, messages: list[dict[str, str]]) -> Iterator[str]:
-        for line in self._lines(system_prompt, messages):
+    def stream(self, system_prompt: str, messages: list[dict[str, str]], **options) -> Iterator[str]:
+        for line in self._lines(system_prompt, messages, options):
             if not line.startswith("data:") or line == "data: [DONE]":
                 continue
             try:
@@ -144,5 +144,5 @@ class LocalProvider(LLMProvider):
             if piece:
                 yield piece
 
-    def complete(self, system_prompt: str, messages: list[dict[str, str]]) -> str:
-        return "".join(self.stream(system_prompt, messages)).strip()
+    def complete(self, system_prompt: str, messages: list[dict[str, str]], **options) -> str:
+        return "".join(self.stream(system_prompt, messages, **options)).strip()

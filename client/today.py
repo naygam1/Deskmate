@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
+from server.language import clock, vietnamese
 from server.recurrence import falls_on
 
 
@@ -54,6 +55,12 @@ def _join(parts: list[str]) -> str:
 def brief(items: list, now: datetime | None = None) -> str:
     """A short hello with today's list."""
     hour = (now or datetime.now()).hour
+    if vietnamese():
+        hello = "Chào buổi sáng." if 4 <= hour < 12 else "Chào bạn." if hour < 18 else "Chào buổi tối."
+        parts = [f"{title} cả ngày" if at == "All day" else f"{title} lúc {clock(*map(int, at.split(':')))}" for at, title, _kind in items[:4]]
+        parts += [f"{len(items) - 4} việc nữa"] * (len(items) > 4)
+        return f"{hello} " + (f"Hôm nay bạn có {', '.join(parts[:-1])}{' và ' * (len(parts) > 1)}{parts[-1]}." if parts else
+                              "Hôm nay bạn không có gì trong danh sách. Cứ thoải mái nhé.")
     hello = "Good morning." if 4 <= hour < 12 else "Hey." if hour < 18 else "Good evening."
     if not items:
         return f"{hello} There is nothing on your list today. Enjoy it."
@@ -63,6 +70,18 @@ def brief(items: list, now: datetime | None = None) -> str:
     return f"{hello} Today you've got {line}."
 
 
+HELP_VIETNAMESE = (
+    "Mình làm được những việc này:\n"
+    "\u2022 Nói chuyện gì cũng được. Gõ bên dưới, hoặc nhấn Ctrl+Alt+V rồi nói với mình.\n"
+    "\u2022 \"Nhắc mình gọi cho mẹ lúc 6 giờ chiều\". Đến giờ mình sẽ báo.\n"
+    "\u2022 \"Mở Spotify\", \"tìm file báo cáo\". Mình hỏi trước khi thay đổi gì.\n"
+    "\u2022 Ctrl+Alt+C là chế độ điều khiển: mình dùng chuột của bạn để làm việc trên máy này. Việc nhanh như \"bật nhạc lofi\", việc dài như "
+    "\"đánh cờ với máy\". Mình nhìn ảnh của cửa sổ đang làm. Ảnh chỉ dùng trên máy này và mình không giữ lại.\n"
+    "\u2022 \"Nhìn màn hình của mình đi\". Chỉ khi bạn cho phép.\n"
+    "\u2022 Copied text: chép đoạn chữ nào đó, nhấn nút đó, mình sẽ giải thích.\n"
+    "\u2022 Focus: 25 phút tập trung, rồi mình nhắc bạn nghỉ.\n"
+    "\u2022 Ctrl+Alt+A để hỏi mình từ bất cứ đâu. Ctrl+Alt+M tắt tiếng mình, Ctrl+Alt+X tắt micro của bạn."
+)
 HELP = (
     "Here is what I can do:\n"
     "\u2022 Talk about anything. Type below, or press Ctrl+Alt+V and we talk out loud.\n"

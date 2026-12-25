@@ -1099,7 +1099,7 @@ def whole_app(pc, chat):
     app.root = Fake(after=lambda ms, call, *a: None)
     app._results = Fake(put=lambda job: job[0](job[1]))
     app.run = lambda work, done: done(work())
-    app._converse = lambda message, screen: chat.append(("talk", message))
+    app._converse = lambda message, screen, **more: chat.append(("talk", message))
     app.hands = app._hands()
     app.hands.idle, app.hands.drive = lambda: 99.0, lambda: False
     app.hands.reach, app.hands.keys, app.hands.current, app.hands.pause, app.hands.see = pc, None, lambda: 7, lambda s: None, None

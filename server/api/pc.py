@@ -20,6 +20,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from ..auth.api import require_login, require_session
+from ..brain.brain import Brain
+from .deps import get_brain
 
 WAIT = 25.0          # how long the agent's request is held open
 ONLINE = WAIT + 15   # no contact for longer than this: the PC is offline
@@ -173,7 +175,8 @@ async def pc_input(event: PointerInput, request: Request) -> dict:
 
 
 @router.post("/api/pc/command", dependencies=[Depends(require_login)])
-async def pc_command(command: Command, request: Request) -> dict:
+async def pc_command(command: Command, request: Request, brain: Brain = Depends(get_brain)) -> dict:
     """Ask the PC to do something; returns what it said (and if it wants a yes)."""
-    answer = await _hub(request).ask({"text": command.text.strip()})
+    said = command.text.strip()
+    answer = await _hub(request).ask({"text": await asyncio.to_thread(brain.english, said), "said": said})
     return {"say": answer["say"], "confirm": answer["confirm"]}

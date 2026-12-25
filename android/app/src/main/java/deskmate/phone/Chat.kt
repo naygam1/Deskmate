@@ -259,7 +259,7 @@ private fun Composer(mate: Mate, modifier: Modifier) {
     fun talk() = try {
         listen.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US").putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to $me"))
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tongue).putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to $me"))
     } catch (_: ActivityNotFoundException) {
         mate.toast = "No speech service. Try your keyboard’s mic."
     }

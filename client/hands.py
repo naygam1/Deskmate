@@ -27,6 +27,7 @@ from dataclasses import dataclass, field, replace
 from urllib.parse import quote_plus
 
 from server.character import me, unnamed
+from server.language import vietnamese
 
 from . import chess, meant
 from .pointer import KEYS as _CODES
@@ -95,7 +96,7 @@ key NAME            NAME is one of: """ + " ".join(KEYS) + """
 open "NAME"         go on in another program, a website, one of his folders, or a page of the Windows settings: open "Discord", open "youtube.com", open "Downloads", open "bluetooth settings"
 scroll down         see more of the window (also: scroll up)
 wait                it is still loading, or it is someone else's turn
-""" + "chess               there is a chessboard: this plays the whole game on it, every move to the end. Never click on the board yourself\n" * board + """done "sentence"     the task is finished, or it can't be done here; say which. When he asked something, this is the answer
+""" + "chess               there is a chessboard: this plays the whole game on it, every move to the end. Never click on the board yourself\n" * board + f"""done "sentence"     the task is finished, or it can't be done here; say which{" in Vietnamese" * vietnamese()}. When he asked something, this is the answer
 
 Only use numbers from the list. After typing in a search or address field, use: key enter
 Never repeat a step that is already done, unless the task needs it again. As soon as the task is finished, answer done.

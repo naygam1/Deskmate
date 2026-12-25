@@ -17,6 +17,7 @@ from ..auth.api import require_login, require_session
 from ..brain.brain import Brain, spoken_only
 from ..brain.llm import LLMError, LLMTimeoutError, LLMUnavailableError
 from ..character import unnamed
+from ..language import say
 from ..schedule.calendar_words import parse_plan
 from ..schedule.natural import parse as parse_reminder
 from ..schedule.routines import calendar_now
@@ -39,7 +40,7 @@ _REMEMBER_THIS_RE = re.compile(  # "my favourite food is ramen, remember that"
     r"^\s*(\S+(?:\s+\S+){2,}?)\s*(?:[,.;:!\u2013-]+|\s(?:and|so))\s*(?:please\s+)?(?:remember|note|keep in mind|don'?t forget)\s+(?:that|this|it)[\s.!]*$",
     re.IGNORECASE | re.DOTALL,
 )
-_PREFERENCE_RE = re.compile(r"\b(i (?:like|love|prefer|hate)|my favou?rite)\b", re.IGNORECASE)
+_PREFERENCE_RE = re.compile(r"\b(i (?:like|love|prefer|hate)|my favou?rite|thích|yêu|ghét)\b", re.IGNORECASE)
 
 
 class ChatRequest(BaseModel):
@@ -49,6 +50,8 @@ class ChatRequest(BaseModel):
     # What the character said by itself since the last message (comments, check-ins, reminders),
     # so it is part of the conversation and it knows what they are answering.
     she_said: list[str] = Field(default_factory=list, max_length=8)
+    # The same message as an English command, when it is Vietnamese and the caller has that already.
+    english: str = Field("", max_length=2000)
 
 
 def _remember_her_lines(brain: Brain, payload: ChatRequest) -> None:
@@ -89,14 +92,14 @@ _UNCLEAR = (
 )
 
 
-def _reminder_reply(request: Request, brain: Brain, message: str) -> str | None:
+def _reminder_reply(request: Request, brain: Brain, message: str, order: str) -> str | None:
     """Save a reminder asked for in words and say what really happened.
 
-    None when the message is not a reminder request. The language model is not
+    `order` is the message as an English command. None when it is not a reminder request. The language model is not
     involved, so it can never claim a reminder that was not saved.
     """
     now = brain.now()
-    asked = parse_reminder(unnamed(message), now)
+    asked = parse_reminder(unnamed(order), now)
     if asked is None:
         return None
     store = getattr(request.app.state, "reminder_store", None)
@@ -112,19 +115,23 @@ def _reminder_reply(request: Request, brain: Brain, message: str) -> str | None:
             reply = "That didn't save. Try the reminders tab."
         else:
             days = (asked.due.date() - now.date()).days
-            day = "today" if days == 0 else "tomorrow" if days == 1 else f"{asked.due:%A}"
+            day = ("today" if days == 0 else "tomorrow" if days == 1 else f"{asked.due:%A}" if days < 7 else
+                   f"{asked.due:%A} {asked.due.day} {asked.due:%B}")
             when = f"{asked.due:%H:%M} {day}"
             if asked.every == 86400:
                 when += " and every day"
+            elif asked.every == 7 * 86400:
+                when += " and every week"
             elif asked.every:
                 when += f", then every {round(asked.every / 60)} minutes"
             reply = random.choice(_SAVED).format(when=when, title=asked.title)
+    reply = say(reply)
     brain.memory.add_exchange(message, reply)
     return reply
 
 
-async def _calendar_reply(request: Request, brain: Brain, message: str) -> str | None:
-    plan = parse_plan(unnamed(message), calendar_now(request.app))
+async def _calendar_reply(request: Request, brain: Brain, message: str, order: str) -> str | None:
+    plan = parse_plan(unnamed(order), calendar_now(request.app))
     if plan is None:
         return None
     require_login(request)
@@ -143,6 +150,7 @@ async def _calendar_reply(request: Request, brain: Brain, message: str) -> str |
             when = (f"every {plan.first:%A}, starting {plan.first}" if plan.repeat == "Weekly" else
                     f"daily from {plan.first}" if plan.repeat == "Daily" else str(plan.first))
             reply = f"Added {plan.title} to your calendar {when}, {plan.start}–{plan.end}."
+    reply = say(reply)
     brain.memory.add_exchange(message, reply)
     return reply
 
@@ -180,11 +188,11 @@ def _title_note(title: str) -> str:
     )
 
 
-def _extra_context(request: Request, message: str, screen_title: str = "") -> str | None:
+def _extra_context(request: Request, message: str, order: str, screen_title: str = "") -> str | None:
     parts: list[str] = []
     if screen_title.strip():
         parts.append(_title_note(screen_title))
-    saved = _maybe_remember(request, message)
+    saved = _maybe_remember(request, order)
     if saved is not None:
         parts.append(
             f"[memory] You just saved this to memory ({saved.category}): {saved.content}"
@@ -200,6 +208,16 @@ class ChatResponse(BaseModel):
     backend: str
     model: str
     latency_ms: int
+
+
+async def _order(payload: ChatRequest, brain: Brain, message: str) -> str:
+    """The message as the English command it may be."""
+    return payload.english.strip() or await asyncio.to_thread(brain.english, message)
+
+
+@router.post("/english", summary="A wish in Vietnamese as the English command, for the phone's own alarm clock")
+async def english(payload: ChatRequest, brain: Brain = Depends(get_brain), _session: str | None = Depends(require_session)) -> dict:
+    return {"text": await _order(payload, brain, payload.message.strip())}
 
 
 # Blocking LLM work runs in a worker thread (`asyncio.to_thread`) so a slow or
@@ -224,13 +242,14 @@ async def chat(
     log.info("chat request (%d chars)", len(message))
     _remember_her_lines(brain, payload)
 
-    reminder = _reminder_reply(request, brain, message)
+    order = await _order(payload, brain, message)
+    reminder = _reminder_reply(request, brain, message, order)
     if reminder is not None:
         return ChatResponse(response=reminder, backend="mate", model="reminder", latency_ms=0)
-    calendar = await _calendar_reply(request, brain, message)
+    calendar = await _calendar_reply(request, brain, message, order)
     if calendar is not None:
         return ChatResponse(response=calendar, backend="mate", model="calendar", latency_ms=0)
-    extra = _extra_context(request, message, payload.screen_title)
+    extra = _extra_context(request, message, order, payload.screen_title)
     try:
         reply = await asyncio.to_thread(brain.chat, message, extra)
     except LLMUnavailableError:
@@ -304,15 +323,16 @@ async def chat_stream(
     queue: asyncio.Queue = asyncio.Queue()
     done = object()
 
-    reminder = _reminder_reply(request, brain, message)
+    order = await _order(payload, brain, message)
+    reminder = _reminder_reply(request, brain, message, order)
     if reminder is not None:
         return StreamingResponse(
             iter([_sse("chunk", {"text": reminder})]), media_type="text/event-stream")
-    calendar = await _calendar_reply(request, brain, message)
+    calendar = await _calendar_reply(request, brain, message, order)
     if calendar is not None:
         return StreamingResponse(iter([_sse("chunk", {"text": calendar}), _sse("done", {})]),
                                  media_type="text/event-stream")
-    extra = _extra_context(request, message, payload.screen_title)
+    extra = _extra_context(request, message, order, payload.screen_title)
 
     # Blocking generator runs in a worker thread; chunks are handed back to the
     # event loop through a queue so the loop is never blocked by the model.

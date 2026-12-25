@@ -58,7 +58,7 @@ class FakeLLM(LLMProvider):
     def is_available(self) -> bool:
         return self._available
 
-    def complete(self, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, system_prompt: str, messages: list[dict[str, str]], **options) -> str:
         self.calls.append((system_prompt, list(messages)))
         return self.reply
 
@@ -75,7 +75,7 @@ class BrokenLLM(LLMProvider):
     def is_available(self) -> bool:
         return False
 
-    def complete(self, system_prompt: str, messages: list[dict[str, str]]) -> str:
+    def complete(self, system_prompt: str, messages: list[dict[str, str]], **options) -> str:
         raise self.error
 
 

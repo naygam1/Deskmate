@@ -159,6 +159,7 @@ const PARTS = {
     group("Events", choose("solidEvents", "Style", [[false, "Soft"], [true, "Strong"]]), tall("Colours", "", h("div.event-colors", Object.keys(look.colors).map(name => h("label", h("input", { type: "color", value: look.colors[name], "aria-label": `${name} colour`,
       oninput: event => change({ colors: { ...look.colors, [name]: event.target.value } }) }), name)))))]],
   talk: ["Voice & talking", "voice", "amber", `The voice, what wakes you, and when ${me} speaks up.`, () => [
+    group("Language", row(`What ${me} speaks and understands`, "The buttons stay in English", segments([["en", "English"], ["vi", "Tiếng Việt"]], values.language, value => save("language", value), "Language"))),
     group("Voice", values.has_voice ? keep("speak", "Speak out loud", "A small muted sign shows on the figure while this is off") : row("Voice", "Not on this PC yet. Run Start again to download it"),
       values.has_voice && row("Volume", `How loud ${me} talks. Alarms stay loud`,
         Object.assign(slider({ unit: "%" }, values.volume, () => {}, "Volume"), { onchange: event => save("volume", Number(event.target.value)) })),

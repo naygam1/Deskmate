@@ -155,20 +155,23 @@ class Speaker(context: Context, private val api: Api) : TextToSpeech.OnInitListe
 
     override fun onInit(status: Int) {
         if (status != TextToSpeech.SUCCESS) return
-        val english = listOf(Locale.US, Locale.UK, Locale.ENGLISH).firstOrNull {
-            tts.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE }
-        if (english != null) {
-            tts.language = english
-            tts.setPitch(1.12f); tts.setSpeechRate(1.02f)
-            tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
-                override fun onStart(id: String?) {}
-                override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) { since = SystemClock.uptimeMillis() }
-                override fun onDone(id: String?) = over()
-                @Deprecated("old API") override fun onError(id: String?) = over()
-                private fun over() = synchronized(this@Speaker) { done?.countDown() ?: Unit }
-            })
-            ready = true
-        }
+        tts.setPitch(1.12f); tts.setSpeechRate(1.02f)
+        tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(id: String?) {}
+            override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) { since = SystemClock.uptimeMillis() }
+            override fun onDone(id: String?) = over()
+            @Deprecated("old API") override fun onError(id: String?) = over()
+            private fun over() = synchronized(this@Speaker) { done?.countDown() ?: Unit }
+        })
+        ready = true
+    }
+
+    /** Sets the phone's own voice to the language that was picked, if it speaks it. */
+    private fun knowsIt(): Boolean {
+        val one = (if (Character.vietnamese) listOf(Locale.forLanguageTag(tongue)) else listOf(Locale.US, Locale.UK, Locale.ENGLISH))
+            .firstOrNull { tts.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE } ?: return false
+        tts.language = one
+        return true
     }
 
     /** A new reply: whatever she was still saying stops. Give what comes back to [add], then nothing of an older reply is said any more. */
@@ -225,7 +228,7 @@ class Speaker(context: Context, private val api: Api) : TextToSpeech.OnInitListe
                 player.setAudioAttributes(sound); player.setDataSource(clip.file!!.path); player.prepare()
                 player.setOnCompletionListener { end.countDown() }; player.setOnErrorListener { _, _, _ -> end.countDown(); true }
                 if (begins(player::start)) end.await(60, TimeUnit.SECONDS)
-            } else if (ready && begins { tts.speak(clip.text, TextToSpeech.QUEUE_FLUSH, null, "said") }) end.await(60, TimeUnit.SECONDS)
+            } else if (ready && knowsIt() && begins { tts.speak(clip.text, TextToSpeech.QUEUE_FLUSH, null, "said") }) end.await(60, TimeUnit.SECONDS)
         } catch (stopped: InterruptedException) { throw stopped
         } catch (_: Exception) {  // a broken clip: on to the next sentence
         } finally {

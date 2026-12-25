@@ -7,7 +7,7 @@ import re
 _SENSITIVE = re.compile(
     r"password|passwort|1password|bitwarden|keepass|lastpass|dashlane|credential|log ?in|"
     r"sign ?in|bank|wallet|checkout|payment|paypal|incognito|private (window|browsing)|"
-    r"inprivate|\.env\b|token|secret", re.IGNORECASE)
+    r"đăng nhập|mật khẩu|ngân hàng|thanh toán|ẩn danh|inprivate|\.env\b|token|secret", re.IGNORECASE)
 IGNORE = {"", "explorer.exe", "pythonw.exe", "python.exe", "lockapp.exe", "searchhost.exe",
            "shellexperiencehost.exe", "startmenuexperiencehost.exe", "consent.exe"}
 

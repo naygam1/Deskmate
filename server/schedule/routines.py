@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from ..api.reminders import get_reminder_store
 from ..auth.api import require_login
+from ..language import say
 from ..recurrence import falls_on
 
 log = logging.getLogger(__name__)
@@ -86,7 +87,7 @@ class Calendar:
         self.clock = lambda: calendar_now(app)
 
     def context(self, message):
-        if not re.search(r"\b(calendar|events?|schedule|plans?|today|tomorrow|school|due|home|next|routine)\b", message, re.I):
+        if not re.search(r"\b(calendar|events?|schedule|plans?|today|tomorrow|school|due|home|next|routine|lịch|kế hoạch|sự kiện|hôm nay|ngày mai|mai|tuần này|tuần sau|sắp tới|bận|rảnh)\b", message, re.I):
             return ""
         now = self.clock()
         rows = []
@@ -112,7 +113,7 @@ class Calendar:
             block = Routine(**entry)
             day = block.occurrence(now)
             if day:
-                self.store.routine_notice(entry["id"], "reminded", day, f"Time for {block.title.strip()}.")
+                self.store.routine_notice(entry["id"], "reminded", day, say(f"Time for {block.title.strip()}."))
 
     async def run(self):
         while True:

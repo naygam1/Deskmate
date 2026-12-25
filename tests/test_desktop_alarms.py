@@ -680,7 +680,7 @@ def test_what_he_types_about_alarms_never_reaches_the_server(desk, time):
     assert told("no alarm") == "There's no alarm to turn off." and told("no timers") == "Okay. No more timers." and desk.alarms.timers == []
     assert desk.client.asked == []
     asked = []
-    desk._converse = lambda message, *_: asked.append(message) or True
+    desk._converse = lambda message, *_, **more: asked.append(message) or True
     assert desk.ask("hey nova") and desk.ask("(wake me at 7:30)") and asked == ["hey nova", "(wake me at 7:30)"]
 
 

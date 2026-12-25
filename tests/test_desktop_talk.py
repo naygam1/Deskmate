@@ -360,14 +360,13 @@ def test_the_careful_reader_knows_his_apps_and_never_keeps_him_waiting(monkeypat
 
 
 def test_the_real_model_reads_a_real_voice():
-    found = ears.Ears.find()
-    sample = found and found.args[0] / "test_wavs" / "0.wav"
-    if not found or not sample.is_file():
+    sample = ears.HOME / "test_wavs" / "0.wav"
+    if not ears.Ears.find() or not sample.is_file():
         pytest.skip("no speech model on this PC")
     with wave.open(str(sample)) as clip:
         sound = clip.readframes(clip.getnframes()) + QUIET * 60
     steps = [sound[at:at + 1024] for at in range(0, len(sound) - 1023, 1024)]
-    said = " ".join(value for what, value in listen(steps, found.args[0], reader=ears.Reader, detector=ears.Detector) if what == "said")
+    said = " ".join(value for what, value in listen(steps, ears.HOME, reader=ears.Reader, detector=ears.Detector) if what == "said")
     assert said.startswith("Well, I don't wish to see it any more") and "the old portrait" in said
 
 
@@ -773,7 +772,7 @@ def test_he_steers_her_while_she_works(nova, call, hands):  # noqa: F811
 def test_in_control_mode_neither_silence_nor_a_goodbye_takes_her_work_away(nova, call, hands, monkeypatch):  # noqa: F811
     call(); nova.talk._last -= talk.ALONE + 1
     call(); assert nova.talk  # he may just be watching what she put on
-    clock = []; monkeypatch.setattr(nova, "_about_time", lambda text: "timer" in text and not clock.append(text))
+    clock = []; monkeypatch.setattr(nova, "_about_time", lambda text, *_: "timer" in text and not clock.append(text))
     call(began=None, said="Set a timer for ten minutes.")
     assert clock == ["Set a timer for ten minutes."] and not hands.did() and not nova.sent
     quiet(nova, call); hands.working = True

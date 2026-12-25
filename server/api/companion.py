@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
-from .. import character
+from .. import character, language
 from ..auth.api import require_session
 from .pc import _hub
 
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api", tags=["companion"], dependencies=[Depends(requ
 def companion() -> dict:
     now = character.current()
     stamps = [int(file.stat().st_mtime) for name in character.PICTURES if (file := now.picture(name))]
-    return {"key": now.key, "name": now.name, "stamp": max(stamps, default=0)}  # a new stamp: fetch the pictures again
+    return {"key": now.key, "name": now.name, "stamp": max(stamps, default=0), "language": "vi" if language.vietnamese() else "en"}  # a new stamp: fetch the pictures again
 
 
 @router.get("/companion/{kind}.png")

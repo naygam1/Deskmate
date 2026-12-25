@@ -1,8 +1,8 @@
 """The ears: what you say while you talk, as words.
 
 The microphone is open only during a conversation. The sound stays in this process: it is cut into sentences in memory, read by the
-Parakeet model (English) in the ears folder, and dropped. What it isn't sure of is read once more by a slower and better one,
-Qwen3-ASR, when its files are in ears/careful.
+Parakeet model (English) in the ears folder or the Vietnamese one in ears/vi, and dropped. English that it isn't sure of is read once
+more by a slower and better one, Qwen3-ASR, when its files are in ears/careful.
 """
 
 from __future__ import annotations
@@ -20,15 +20,16 @@ import select
 import threading
 import time
 import traceback
+import unicodedata
 import wave
 from collections import deque
 from ctypes import wintypes
-from functools import partial
 from importlib.util import find_spec
 from itertools import islice
 from pathlib import Path
 
 from server.character import ROOT, me
+from server.language import vietnamese
 
 from .audio import _GUID, _method
 from .meant import word
@@ -328,20 +329,27 @@ class Distance:
 # -- words ----------------------------------------------------------------------------------------------
 
 
+def _sessions(home: Path) -> list:
+    import onnxruntime
+    options = onnxruntime.SessionOptions()
+    options.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
+    options.add_session_config_entry("session.intra_op.allow_spinning", "0")  # nothing to burn between sentences
+    return [onnxruntime.InferenceSession(str(home / f"{part}.int8.onnx"), options, providers=["CPUExecutionProvider"]) for part in PARTS]
+
+
+def _pieces(home: Path) -> list[str]:
+    return [line.rsplit(" ", 1)[0] for line in (home / "tokens.txt").read_text("utf-8").splitlines()]
+
+
 class Reader:
     """NVIDIA's Parakeet TDT 0.6b v2: the sound of a sentence in, its words out. About 800 MB while it is open.
     `sure`: how sure it was of the words where it was least sure, 0 to 1."""
 
     def __init__(self, home: Path) -> None:
         import numpy
-        import onnxruntime
         self.np = numpy
-        options = onnxruntime.SessionOptions()
-        options.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
-        options.add_session_config_entry("session.intra_op.allow_spinning", "0")  # nothing to burn between sentences
-        self.encoder, self.decoder, self.joiner = (onnxruntime.InferenceSession(
-            str(home / f"{part}.int8.onnx"), options, providers=["CPUExecutionProvider"]) for part in PARTS)
-        self.pieces = [line.rsplit(" ", 1)[0] for line in (home / "tokens.txt").read_text("utf-8").splitlines()]
+        self.encoder, self.decoder, self.joiner = _sessions(home)
+        self.pieces = _pieces(home)
         self.letters = [re.sub(r"[\W_]", "", piece).lower() for piece in self.pieces[:-1]] + [""]  # the last one is no piece at all
         self.bank = self._bank()
         self.window = numpy.pad(numpy.hanning(400), 56).astype(numpy.float32)
@@ -404,6 +412,41 @@ class Reader:
             rest = "".join(self.letters[piece] for piece in said[start:])
             self.sure = min(self.sure, float(sum(chance for chance, letters in zip(chances, self.letters) if rest.startswith(letters))))
         return "".join(self.pieces[piece] for piece in said).replace("\u2581", " ").strip()
+
+
+class VietnameseReader:
+    """viet-asr by dangvansam (Apache-2.0), a Zipformer: the same for Vietnamese. About 200 MB while it is open."""
+
+    EAGER = 1.5  # it would rather leave a word out than be wrong; with this much less of that it gets more of them right
+
+    def __init__(self, home: Path) -> None:
+        self.encoder, self.decoder, self.joiner = _sessions(home)
+        self.pieces = _pieces(home)
+
+    def __call__(self, sound: bytes) -> str:
+        import numpy as np
+
+        from .fbank import fbank
+        heard = fbank(np.frombuffer(sound, np.int16).astype(np.float32) / 32768, RATE / 2 - 400, whole=True)[None]
+        encoded, length = self.encoder.run(None, {"x": heard, "x_lens": np.array([heard.shape[1]], np.int64)})
+
+        def read(eager: float) -> str:
+            said = [-1, 0]  # it always looks at the last two
+
+            def follow():
+                return self.decoder.run(None, {"y": np.array([said[-2:]], np.int64)})[0]
+            guess = follow()
+            for step in encoded[0, :length[0]]:
+                scores = self.joiner.run(None, {"encoder_out": step[None], "decoder_out": guess})[0][0]
+                scores[0] -= eager
+                piece = int(scores.argmax())
+                if piece > 2:  # the first three are nothing, or not known
+                    said.append(piece)
+                    guess = follow()
+            return "".join(self.pieces[piece] for piece in said[2:])
+        text = read(0) and read(self.EAGER)  # in a cough or a hum only the eager ones hear words
+        text = re.sub(r"(?:<0x[0-9A-F]{2}>)+", lambda m: bytes.fromhex(re.sub("<0x|>", "", m[0])).decode("utf-8", "ignore"), text)
+        return unicodedata.normalize("NFC", text.replace("\u2581", " ").strip())
 
 
 class Careful(Eyes):
@@ -515,11 +558,18 @@ class Ears:
         for thread in self._threads:
             thread.start()
 
+    @staticmethod
+    def there(home: Path) -> bool:
+        return all((home / name).is_file() for name in (*(f"{part}.int8.onnx" for part in PARTS), "tokens.txt"))
+
     @classmethod
     def find(cls):
-        """What starts listening, or None when this PC has no speech model."""
-        there = all((HOME / name).is_file() for name in (*(f"{part}.int8.onnx" for part in PARTS), "tokens.txt"))
-        return partial(cls, HOME, careful=Careful.find) if there and find_spec("numpy") and find_spec("onnxruntime") else None
+        """What starts listening in the language that is picked by then, or None when this PC has no speech model."""
+        def start(**more) -> "Ears":
+            if vietnamese() and cls.there(HOME / "vi"):
+                return cls(HOME / "vi", reader=VietnameseReader, **more)
+            return cls(HOME, careful=Careful.find, **more)
+        return start if cls.there(HOME) and find_spec("numpy") and find_spec("onnxruntime") else None
 
     def finish(self) -> None:
         """Don't wait for the pause: he has said it all."""

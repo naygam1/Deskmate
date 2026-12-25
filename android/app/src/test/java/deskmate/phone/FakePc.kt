@@ -37,6 +37,7 @@ class FakePc(private val wait: Long = 60) {
     @Volatile var voice: ByteArray? = null
     /** Another character was picked on the PC whenever this changes. */
     @Volatile var character = "bolt"
+    @Volatile var language = "en"
 
     /** One request, read from the wire; `send` answers it. */
     private class Asked(private val line: Socket) {
@@ -82,7 +83,8 @@ class FakePc(private val wait: Long = 60) {
                 path == "/api/auth/pair/k7m2q9x4wd" -> send(x, 200, obj("ok" to true).toString().toByteArray(), extra = "Set-Cookie: deskmate_session=paired; Max-Age=2592000; Path=/; HttpOnly\r\n")
                 path.startsWith("/api/auth/pair/") -> send(x, 401, obj("detail" to "That code is used up. Scan the new one.").toString().toByteArray())
                 path == "/api/status" -> ok(obj("status" to "ok", "llm_available" to true, "uptime_s" to 5000))
-                path == "/api/companion" -> ok(obj("key" to character, "name" to character.replaceFirstChar { it.uppercase() }, "stamp" to 7))
+                path == "/api/companion" -> ok(obj("key" to character, "name" to character.replaceFirstChar { it.uppercase() }, "stamp" to 7, "language" to language))
+                path == "/api/english" -> ok(obj("text" to if ("trứng" in body.getString("message")) "set a timer for 90 minutes called luộc trứng" else "set an alarm for 6:30am"))
                 path.startsWith("/api/companion/") -> send(x, 200, java.io.File("../../characters/$character/" + mapOf("face" to "portrait", "figure" to "stand", "sitting" to "sit")[path.substringAfterLast('/').removeSuffix(".png")] + ".png").readBytes(), "image/png")
                 path == "/api/pc/status" -> ok(obj("online" to pcOnline, "app" to "Blender", "activity" to "creating", "brain" to true))
                 path == "/api/pc/screen" -> send(x, 200, screen, "image/jpeg")

@@ -78,10 +78,10 @@ class Client:
 
     # -- chat and voice ----------------------------------------------------
 
-    def chat(self, message: str, screen: str = "", she_said: list[str] = ()) -> Iterator[str]:
-        """Yield the reply as it is written."""
+    def chat(self, message: str, screen: str = "", she_said: list[str] = (), english: str = "") -> Iterator[str]:
+        """Yield the reply as it is written. `english`: the message as an English order, when it is Vietnamese."""
         body = {"message": message, **({"screen_title": screen} if screen else {}),
-                **({"she_said": list(she_said)[-8:]} if she_said else {})}
+                **({"she_said": list(she_said)[-8:]} if she_said else {}), **({"english": english} if english else {})}
         with self._open("POST", "/api/chat/stream", body, timeout=180) as response:
             event = ""
             try:

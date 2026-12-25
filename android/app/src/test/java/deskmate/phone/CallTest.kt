@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Looper
 import android.speech.RecognitionService
+import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.provider.AlarmClock
 import androidx.compose.ui.test.*
@@ -95,6 +96,22 @@ class CallTest : Phone() {
         shows("Monday and Friday"); check(chats() == 0) { "the PC never hears of it" }
     }
 
+    /** On the PC Vietnamese was picked. The clock's words are English, so the PC puts an alarm into that; the rest is Vietnamese on both sides. */
+    @Test fun inVietnamese() {
+        mate.language = "vi"; ShadowSystemClock.advanceBy(Duration.ofSeconds(16)); rule.mainClock.advanceTimeBy(2000); repeat(2) { settle() }
+        fun order() = shadowOf(rule.activity).nextStartedActivity ?: shadowOf(rule.activity.application).nextStartedActivity
+        call(); check(ears.lastRecognizerIntent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE) == "vi-VN") { ears.lastRecognizerIntent }
+        ears.triggerOnResults(words("Hôm nay mình mệt quá")); repeat(2) { settle() }; shows("I heard you")
+        ears.triggerOnResults(words("Đặt báo thức 6 giờ rưỡi sáng mai")); repeat(2) { settle() }
+        shows("Mình đặt báo thức 6 giờ 30 rồi."); save("call_vietnamese")
+        check(order().getIntExtra(AlarmClock.EXTRA_MINUTES, -1) == 30 && chats() == 1) { mate.asked }
+        ears.triggerOnResults(words("Hẹn giờ luộc trứng 1 tiếng rưỡi")); repeat(2) { settle() }
+        shows("1 tiếng 30 phút, bắt đầu nhé."); check(order().getIntExtra(AlarmClock.EXTRA_LENGTH, -1) == 5400)
+        ears.triggerOnResults(words("Thôi, tạm biệt nhé")); repeat(2) { settle() }
+        rule.onNodeWithContentDescription("End call").assertDoesNotExist(); check(chats() == 1)
+        Character.know(rule.activity, org.json.JSONObject("""{"name": "Bolt", "language": "en"}"""))
+    }
+
     @Test fun canBeInterrupted() {
         mate.voice = wav(4)
         tap("Call $me"); repeat(2) { settle() }; shows("Speaking")
@@ -152,7 +169,8 @@ class SpeakerTest {
 class TalkTest {
     @Test fun knowsAGoodbye() {
         for (bye in listOf("bye", "Bye $me", "okay, bye bye", "stop listening", "That's all", "that’s all for now", "See you later", "goodbye Bolt.")) check(farewell(bye)) { bye }
-        for (other in listOf("stop the music", "say bye to mom for me", "that's all wrong", "what does goodbye mean", "")) check(!farewell(other)) { other }
+        for (bye in listOf("Tạm biệt.", "Thôi, tạm biệt nhé", "Bye bye", "Hẹn gặp lại bạn sau nhé", "Vậy thôi, cảm ơn", "Cúp máy đi", "Đừng nghe nữa")) check(farewell(bye)) { bye }
+        for (other in listOf("Hẹn gặp lại lúc 5 giờ nhé", "Mình không biết nói tạm biệt", "stop the music", "say bye to mom for me", "that's all wrong", "what does goodbye mean", "")) check(!farewell(other)) { other }
     }
     @Test fun hearsHowLoudAWavIs() {
         val loud = loudness(wav(2, 1.0))

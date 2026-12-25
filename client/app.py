@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from tkinter import messagebox
 
+from server import language
 from server.character import DATA as CONFIG_DIR
 from server.character import ROOT, current, me, pick
 
@@ -232,7 +233,7 @@ class App:
     def show_help(self) -> None:
         self.show_window()
         self.show_page("chat")
-        self.chat.add("mate", today.HELP)
+        self.chat.add("mate", today.HELP_VIETNAMESE if language.vietnamese() else today.HELP)
 
     def help_with_copied(self) -> None:
         """Explain the text copied last. Only when asked: copied text can be private."""
@@ -250,7 +251,7 @@ class App:
         preview = copied if len(copied) <= 160 else copied[:157].rstrip() + "…"
         message = ("(I copied this text. Explain it simply, and if it's long, sum it up in a few lines.)"
                    "\n\n" + copied[:3500])
-        self._converse(message, "", shown=f"Help me with what I copied:\n“{preview}”")
+        self._converse(message, "", shown=f"{language.say('Help me with what I copied:')}\n“{preview}”")
 
     def focus_session(self, minutes: int = 25) -> None:
         """A focus timer: a nudge to rest when it ends (a normal reminder)."""
@@ -267,7 +268,7 @@ class App:
             self.refresh_lists()
 
         self.run(lambda: client.add_reminder(
-            "Focus time's up! Stand up, stretch, and rest your eyes for 5 minutes.", minutes), done)
+            language.say("Focus time's up! Stand up, stretch, and rest your eyes for 5 minutes."), minutes), done)
 
     def quick_ask(self) -> None:
         """Ctrl+Alt+A: ask something from anywhere."""
@@ -473,6 +474,7 @@ class App:
 
         def noted(who, body="", *args, typing=False, when=None, **kw):
             if who != "you" and body and not typing and when is None:
+                body = language.say(body)
                 self.her_lines = [*getattr(self, "her_lines", []), body][-8:]
             return add(who, body, *args, typing=typing, when=when, **kw)
 
@@ -516,6 +518,7 @@ class App:
                  and app.lower() not in self.context.excluded)
 
         def say(said: str) -> None:
+            said = language.say(said)
             if (not said or client is not self.client or self.busy or self.talk or not self.pet or self.pet.text
                     or self.pet.user_hidden or desktop.fullscreen_busy()):
                 return
@@ -739,7 +742,7 @@ class App:
 
     def speak(self, text: str, reply: Reply | None = None) -> None:
         """Say `text` aloud if speech is switched on. It may be a sentence of a `reply` that is still being written."""
-        voice = self.voice
+        voice, text = self.voice, language.say(text)
         if not text or not self.client or self.talk and self.talk.holds(text, reply):
             return
         if not self.speak_var.get() or not voice or reply and reply.turn != voice.turn:  # hushed since that reply began
@@ -940,25 +943,59 @@ class App:
         """What you wrote in the box at the figure's feet: an order in control mode, else a message."""
         return self.command(message) if self.talk and self.talk.hands else self.ask(message)
 
-    def ask(self, message: str, screen: str = "") -> bool:
-        """Send a message. False if it was not accepted."""
-        if not screen and self._about_time(message):
+    def ask(self, message: str, screen: str = "", english: str = "") -> bool:
+        """Send a message. False if it was not accepted. `english`: what a wish in Vietnamese is in English. The chat shows it by then."""
+        if not screen and self._about_time(message, english, there=bool(english)):
             return True
         if not screen and self.hands and self.hands.working and word(message, asked=False, working=True, stopped=False) == "stop":
             self.told(message, self.hands.told("stop"))  # wherever you write it
             return True
         if not message or self.busy or not self.client:
             return False
+        if not (screen or english) and self.eyes and language.wish(message):
+            self._in_english(message)
+            return True
         if (not screen and self.control and not message.startswith("(")
                 and load_config().get("control", True)):
-            self._do(message)
+            self._do(message, english)
             return True
-        return self._converse(message, screen)
+        return self._converse(message, screen, english=english)
+
+    def _in_english(self, message: str) -> None:
+        """What works without the model knows its orders in English only, so the model puts a wish into English first."""
+        client = self.client
+        self.busy, self._enough = True, False
+        self.send_button.set_enabled(False)
+        self.chat.add("you", message)
+        if self.pet:
+            self.pet.thinking()
+
+        def work() -> str:
+            try:
+                return language.english(self._model, message)
+            except RuntimeError:  # then it is only talk
+                return message
+
+        def done(english: str) -> None:
+            self.busy = False
+            self.send_button.set_enabled(True)
+            if client is self.client and not self._enough:
+                self.ask(message, english=english)
+            elif self.pet:
+                self.pet.hide_bubble()
+
+        self.run(work, done)
 
     def meaning(self, heard: str, said: str = "", unsure: bool = False) -> Meant:
         """What you mean with a sentence in control mode (client/meant.py), "lost" when the model fails. Not on the window's thread."""
         try:
-            return self.hands.meaning(heard, said, unsure)
+            if not language.vietnamese():
+                return self.hands.meaning(heard, said, unsure)
+            english = language.english(self._model, heard)
+            short = self.control.knows(english) or self.hands.knows(english)
+            found = Meant("chat") if short else self.hands.meaning(english, said)
+            found.english, found.heard = english, ""
+            return found
         except Exception:  # noqa: BLE001 - whatever it was, you have to hear of it
             traceback.print_exc()
             return Meant("lost")
@@ -966,14 +1003,23 @@ class App:
     def command(self, message: str, found: Meant | None = None) -> bool:
         """Control mode: something to do on this PC. `found` is what the model made of it when you said it; what you wrote is
         an order in any case. The server hears nothing of it."""
-        control, hands = self.control, self.hands
-        if self._about_time(message):  # the clock on this PC
+        control, hands, english = self.control, self.hands, found and found.english or message
+        if self._about_time(message, english):  # the clock on this PC
             return True
         if (hands.working or self._ordering) and word(message, asked=False, working=True, stopped=False) == "stop":
             self.told(message, hands.told("stop"))
             return True
         self._ordering.append(message)
         stops = hands.stops
+
+        def known(found: Meant) -> None:
+            self._ordering.remove(message)
+            if hands.stops == stops and self.talk and self.talk.hands:
+                self.command(message, found)
+
+        if not found and language.vietnamese() and not word(message, asked=hands.waiting or control.asking, working=hands.working, stopped=bool(hands.left)):
+            self.run(lambda: self.meaning(message), known)
+            return True
 
         def work():
             try:
@@ -983,19 +1029,19 @@ class App:
 
         def order():
             want = found
-            looks_up = want and want.app.lower() in SITES and re.match(r"\W*(?:(?:can|could) you |please )*(?:find|search|look)\b", message, re.I)
+            looks_up = want and want.app.lower() in SITES and re.match(r"\W*(?:(?:can|could) you |please )*(?:find|search|look)\b", english, re.I)
             if not (looks_up or want and (want.same or want.long or want.app.startswith("https://"))):  # else it isn't about files or an app of that name
-                short = hands.knows(message) or word(message, asked=hands.waiting, working=hands.working, stopped=bool(hands.left))
-                said = short and hands.handle(message) or control.handle(message)
+                short = hands.knows(english) or word(english, asked=hands.waiting, working=hands.working, stopped=bool(hands.left))
+                said = short and hands.handle(english) or control.handle(english)
                 if said and not getattr(said, "missed", False):
                     # in control mode he has just asked for it himself, so nobody asks him back
                     return control.confirmed() if getattr(said, "confirm", None) and not said.final else said
             if not want or want.kind != "do":
                 want = self.meaning(message)
                 if want.kind != "do":
-                    if said := hands.handle(message):  # a fixed phrase, which names its app
+                    if said := hands.handle(want.english or english):  # a fixed phrase, which names its app
                         return said
-                    want = Meant("do", message)
+                    want = Meant("do", want.english or english)
                 if hands.stops != stops:
                     return OFF
                 if hands.change(want.task, want.app, want.same, want.long):
@@ -1014,7 +1060,7 @@ class App:
         self.run(work, done)
         return True
 
-    def _do(self, message: str) -> None:
+    def _do(self, message: str, english: str = "") -> None:
         """Try it as a short order; otherwise just talk."""
         client, control, hands = self.client, self.control, self.hands if self.ears else None
         self.busy = True
@@ -1026,18 +1072,28 @@ class App:
             if client is not self.client:
                 return
             if result is None:
-                self._converse(message, "")
+                self._converse(message, "", english=english)
                 return
-            self.chat.add("you", message)
+            if not english:
+                self.chat.add("you", message)
             self._acted(result.say, result.confirm is not None)
 
-        self.run(lambda: Result(ELSEWHERE) if hands and hands.wants(message) else control.handle(message), done)
+        order = english or message
+        self.run(lambda: Result(ELSEWHERE) if hands and hands.wants(order) else control.handle(order), done)
 
     def told(self, heard: str, said: str) -> None:
         """The hands were told something, and this is the answer to it."""
         self._pc.append(f"\u201c{heard}\u201d")
         self._watch_hands(double_escape())
         self._acted(said, False, True)
+
+    def _model(self, rules: str, text: str, shape: str = "", think: int = 0, picture: bytes | None = None) -> str:
+        """The model on this PC, for a decision. `shape`: the only answers it may give, as a grammar. `think`: so many tokens it may think first. `picture`: of the window."""
+        try:
+            return self.eyes.complete(rules, [{"role": "user", "content": text}], jpeg=picture, temperature=0.0, max_tokens=think + 120 if think else 400, thinking_budget_tokens=think, patience=20 + think / 10,
+                                      chat_template_kwargs={"enable_thinking": think > 0}, **({"grammar": shape} if shape else {}))
+        except Silent:
+            return ""
 
     def _hands(self) -> Hands:
         """The hands in your open apps (client/hands.py). They work on their own thread; what they say comes through here."""
@@ -1052,17 +1108,9 @@ class App:
                 self.pet.say(said, "check", stay=True, on_click=lambda: self.hands.answer(True), button="Yes, do it")
             self.speak(said)
 
-        def model(rules: str, text: str, shape: str = "", think: int = 0, picture: bytes | None = None) -> str:
-            """`shape`: the only answers it may give, as a grammar. `think`: so many tokens it may think first. `picture`: of the window."""
-            try:
-                return self.eyes.complete(rules, [{"role": "user", "content": text}], jpeg=picture, temperature=0.0, max_tokens=think + 120 if think else 400, thinking_budget_tokens=think, patience=20 + think / 10,
-                                          chat_template_kwargs={"enable_thinking": think > 0}, **({"grammar": shape} if shape else {}))
-            except Silent:
-                return ""
-
         system, self._tag, chess = self.control.system, Tag(self.root), next((ROOT / "engine" / "chess").glob("*.exe"), None)
         return Hands(
-            model,
+            self._model,
             system, Reach(), Win32().keys, self.control._match_app, note=later(self._pc.append),
             say=later(lambda said: self._acted(said, False, True)), question=later(ask), over=later(lambda _: self._pc_over()),
             current=lambda: desktop.front_handle() or self.other_window, idle=desktop.idle_seconds,
@@ -1096,7 +1144,7 @@ class App:
         """One small line in the chat for each job, to look up what was done. It stays on this PC, also in the log."""
         if self._pc and not self.hands.working:
             print(time.strftime("%H:%M:%S"), "did:", " \u00b7 ".join(self._pc))
-            self.chat.note("On your PC: " + " \u00b7 ".join(self._pc))
+            self.chat.note("On your PC: " + " \u00b7 ".join(map(language.say, self._pc)))
             self._pc.clear()
 
     def _confirm(self, pc: bool = False) -> None:
@@ -1106,9 +1154,9 @@ class App:
 
         self.run(self.control.confirmed, done)
 
-    def _converse(self, message: str, screen: str, shown: str | None = None) -> bool:
-        """`shown` is what the chat shows when the message itself is a longer instruction."""
-        if not screen and shown is None and self.eyes and wants_a_look(message):
+    def _converse(self, message: str, screen: str, shown: str | None = None, english: str = "") -> bool:
+        """`shown` is what the chat shows when the message itself is a longer instruction. `english`: see ask()."""
+        if not screen and shown is None and self.eyes and wants_a_look(english or message):
             return self.look_then_ask(message)
         self.busy, self._enough = True, False
         self.send_button.set_enabled(False)
@@ -1116,7 +1164,7 @@ class App:
             self.pet.thinking()
         if screen:
             self.chat.note(f"{me()} looked at {screen}")
-        else:
+        elif not english:
             self.chat.add("you", shown or message)
         self.chat.add("mate", typing=True)
         self._reply = Reply(self.voice.turn if self.voice else 0)
@@ -1127,7 +1175,7 @@ class App:
         # What you're doing goes along only when you talk about it; sent with every
         # message, every reply opened with it ("Still on YouTube...").
         around = ""
-        if shown is None and load_config().get("context", True) and wants_a_look(message):
+        if shown is None and load_config().get("context", True) and wants_a_look(english or message):
             around = self.context.note()
         if not screen and self.remarks and time.monotonic() - self._remarked < 600:
             doing, _said = self.remarks[-1]
@@ -1138,7 +1186,7 @@ class App:
         def work():
             parts = []
             try:
-                for chunk in client.chat(message, screen or around, she_said):
+                for chunk in client.chat(message, screen or around, she_said, english):
                     if self._enough:  # the stop button; nothing of it is said either
                         return ""
                     parts.append(chunk)
@@ -1343,7 +1391,7 @@ class App:
         self._tick_alarms()
 
     def _alarm_card(self, line: str) -> None:
-        self.cards.show(("missed",), time.time(), title=f"{me()} \u00b7 alarm", text=line, icon="clock",
+        self.cards.show(("missed",), time.time(), title=f"{me()} \u00b7 alarm", text=language.say(line), icon="clock",
                         buttons=[("Okay", lambda: self.cards.close(("missed",)), False)])
 
     def _card_corner(self, width: int) -> tuple[int, int]:
@@ -1499,12 +1547,13 @@ class App:
         if self.pet and line:
             self.pet.say(line, "alarm")
 
-    def _about_time(self, message: str) -> bool:
-        """Alarms and timers are the window's own business: they are answered at once, without the model."""
+    def _about_time(self, message: str, english: str = "", there: bool = False) -> bool:
+        """Alarms and timers are the window's own business: they are answered at once, without the model. `there`: the chat shows the message already."""
         if not self.alarms or not message or message.startswith("("):
             return False
+        order = self.alarms.ringing and language.while_ringing(message) or english or message
         try:
-            wish = self.alarms.think("clock", {"text": message, "now": f"{datetime.now():%Y-%m-%dT%H:%M}", "clock24": clock24(),
+            wish = self.alarms.think("clock", {"text": order, "now": f"{datetime.now():%Y-%m-%dT%H:%M}", "clock24": clock24(),
                                                "ringing": bool(self.alarms.ringing)})
         except (OSError, ValueError):
             return False
@@ -1515,7 +1564,8 @@ class App:
         except ValueError as exc:
             said = str(exc)
         self._follow_alarms()
-        self.chat.add("you", message)
+        if not there:
+            self.chat.add("you", message)
         self._acted(said, False)
         return True
 

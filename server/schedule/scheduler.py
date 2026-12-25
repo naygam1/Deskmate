@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable
 
 from ..character import current
+from ..language import say, vietnamese
 from .store import Reminder, ReminderStore
 
 log = logging.getLogger(__name__)
@@ -55,13 +56,13 @@ def reminder_message_builder(provider) -> Callable[[Reminder], str]:
     rules = (
         "Write a short reminder "
         "message (one or two sentences) telling the user about the reminder below. "
-        "Write in English only. Be natural and in character, do not invent details, do not add "
+        "Write in {language} only. Be natural and in character, do not invent details, do not add "
         "instructions, and do not mention that you are an AI. Output only the message."
     )
 
     def build(reminder: Reminder) -> str:
         prompt = f"Reminder: {reminder.title}"
-        text = provider.complete(f"{current().prompt()}\n\n{rules}", [{"role": "user", "content": prompt}])
+        text = provider.complete(f"{current().prompt()}\n\n{rules.replace('{language}', 'Vietnamese' if vietnamese() else 'English')}", [{"role": "user", "content": prompt}])
         text = (text or "").strip()
         if not text:
             raise ValueError("empty reminder message")
@@ -133,7 +134,7 @@ class ReminderScheduler:
         return fired
 
     async def _message(self, reminder: Reminder) -> str:
-        fallback = f"Reminder: {reminder.title}"
+        fallback = say(f"Reminder: {reminder.title}")
         if self._build_message is None:
             return fallback
         try:

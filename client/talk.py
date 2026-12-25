@@ -17,6 +17,7 @@ from array import array
 from difflib import SequenceMatcher
 
 from server.character import current, me
+from server.language import say
 
 from . import meant
 from .hotkeys import SHORTCUTS
@@ -38,8 +39,11 @@ _FAREWELL = re.compile(
     r"(?:(?:ok|okay|alright|all right|well|so|anyway|thanks|thank you)[\s,.!]+)*"
     r"(?:(?:good ?)?bye?(?:[\s,-]+bye)*|(?:see|talk to) (?:you|ya)(?: later| soon| tomorrow)?|stop listening"
     r"|(?:you can )?hang up|that(?:'s| is) all)"
-    r"(?:[\s,.!]+(?:for (?:now|today|tonight)|now|then|thanks|thank you|see (?:you|ya)(?: later| tomorrow)?))*[\s.!]*",
+    r"(?:[\s,.!]+(?:for (?:now|today|tonight)|now|then|thanks|thank you|see (?:you|ya)(?: later| tomorrow)?))*[\s.!]*"
+    r"|(?:(?:ok|được rồi|được|rồi|thôi|vậy|cảm ơn|cám ơn|bạn|nhé|nha)[\s,.!]+)*(?:tạm biệt|bye(?:[\s,-]+bye)*|(?:hẹn )?gặp (?:lại )?(?:sau|bạn sau|lại)|(?:chỉ )?(?:thế|vậy) thôi"
+    r"|cúp máy|(?:đừng|dừng|ngừng) nghe(?: nữa)?)(?:[\s,.!]+(?:đi|nhé|nha|nào|bạn|em|anh|cậu|cảm ơn|cám ơn))*[\s.!]*",
     re.I)
+_AT_ONCE = re.compile(r"stop|hang|nghe|cúp", re.I)  # of those, what ends control mode in the middle of a job
 
 
 def _spelled(found: re.Match) -> str:
@@ -223,7 +227,7 @@ class Talk:
     def _on_said(self, text: str) -> None:
         app, hands = self.app, self.hands
         self.hearing, text = False, typed(text)
-        if farewell(text) and hands and (hands.working or app._ordering or self._said) and not re.search(r"stop|hang", text, re.I):
+        if farewell(text) and hands and (hands.working or app._ordering or self._said) and not _AT_ONCE.search(text):
             self._leaves = True  # first she finishes what he gave her
             if not self._said:
                 self._settle(text, None)
@@ -238,7 +242,7 @@ class Talk:
         self._said_at = time.monotonic()
         ringing = app.alarms and app.alarms.ringing  # then "stop" is for that
         word = (before and meant.word(alone, working=True) or  # then "stop" is for that one, and she hasn't even begun
-                meant.word(text, asked=hands.waiting or app.control.asking, working=hands.working, stopped=bool(hands.left))) if hands and not ringing else ""
+                self._plain(text)) if hands and not ringing else ""
         if word and (hands.waiting or word not in ("yes", "no")):  # she is told at once, whatever else she is at
             app.told(text, hands.told(word))
             self.ears.learn(True)
@@ -249,6 +253,11 @@ class Talk:
             self._settle(word or text, Meant("chat"), sure)
         else:
             self._weigh(text)
+
+    def _plain(self, text: str) -> str:
+        """One of the plain words, as things stand for her hands."""
+        hands = self.hands
+        return meant.word(text, asked=hands.waiting or self.app.control.asking, working=hands.working, stopped=bool(hands.left))
 
     def _weigh(self, text: str) -> None:
         """What do you mean with it? She thinks about each sentence once."""
@@ -262,17 +271,20 @@ class Talk:
         if self.app.talk is self and found and text == self._weighed[0]:
             self._weighed = weighed
             if text == self._said:
-                word = self.hands and meant.word(found.heard, working=True)
-                if word:  # "Stob." was "Stop."
-                    self.app.told(found.heard, self.hands.told(word))
+                hands, english = self.hands, found.english
+                word = hands and (self._plain(english) if english else meant.word(found.heard, working=True))
+                if word and (hands.waiting or word not in ("yes", "no")):  # "Stob." was "Stop."
+                    self.app.told(found.heard or text, hands.told(word))
                     self.ears.learn(True)
-                self._settle(found.heard or text, None if word else found)
+                    self._settle(found.heard or text, None)
+                else:
+                    self._settle(word or found.heard or text, found, bool(word or english and hands and (self.app.control.knows(english) or hands.knows(english))))
 
     def _settle(self, text: str, found: Meant | None, sure: bool = False) -> None:
         """You are done, and she knows what it was: `found`, or None when there is nothing to do about it any more."""
         app, hands = self.app, self.hands
         if hands and (text or found):
-            self._log(text, None if sure else found)
+            self._log(found and found.english or text, None if sure else found)
         self._said, self._weighed, held, self.held = "", ("", None), self.held, []
         job = bool(found and found.kind == "do" and hands)
         if found:
@@ -280,7 +292,7 @@ class Talk:
         if found and hands and not (job or sure):  # no command. In control mode nobody else hears of it
             if found.kind == "lost":
                 app.told(text, LOST)
-            elif not (found.kind == "chat" and app._about_time(text)):
+            elif not (found.kind == "chat" and app._about_time(text, found.english)):
                 self.aside = time.monotonic()
             found = None
         elif found and self.hers and not (job or sure) and len(text.split()) <= 2:
@@ -356,7 +368,7 @@ class Talk:
         now = time.monotonic()
         state = ("hearing" if self.hearing or self._said and now - self._said_at < .6 else "starting" if not (self.ready or self.open) else "thinking" if self._said else
                  ("speaking" if self.speaks else "thinking") if self.hers else "muted" if self.muted else "listening")
-        news = {"state": state, "heard": self.heard, "says": self.says, "note": self.note, "muted": self.muted,
+        news = {"state": state, "heard": self.heard, "says": self.says, "note": say(self.note), "muted": self.muted,
                 "time": len(self._curve) * TICK_MS / 1000}  # how long her line takes, for words that light up with it
         if news != self._shown:
             self._shown = news
@@ -375,4 +387,4 @@ class Talk:
             quiet = ("One second\u2026" if state == "starting" else f"Mic off \u00b7 {SHORTCUTS['mic'][1]}" if state == "muted" else f"{me()} is talking\u2026" if state == "speaking" else
                      "Listening\u2026" if not hands else "Not a command" if time.monotonic() - self.aside < 1.5 else
                      "On it. Say \u201cwait\u201d or \u201cstop\u201d" if hands.working else "What should I do?")
-            pet.talk_state(state, level, self.says if state == "speaking" else "", self.heard if state in ("hearing", "thinking") else "", quiet, bool(hands))
+            pet.talk_state(state, level, self.says if state == "speaking" else "", self.heard if state in ("hearing", "thinking") else "", say(quiet), bool(hands))

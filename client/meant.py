@@ -8,11 +8,13 @@ to the model on this PC: one word back, about a third of a second. Nothing leave
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
 from server.character import current, me
+from server.language import vietnamese
 
 from .windows import PAGE, SETTINGS, page, page_in, pages
 
@@ -28,11 +30,21 @@ _WORDS = {
     "wait": rf"(?:no )*(?:(?:wait|hold|hold on|hang on){_LATER}|hold it|pause|(?:a|one) (?:second|sec|moment|minute))",
     "on": r"(?:you (?:can|may) )?(?:continue|go on|carry on|keep going|resume|go ahead)",
 }
+_SOFT = r"(?:đi|nhé|nha|nào|ạ|luôn|ngay|lại|đã|đấy|đó|cái|mình|tôi|em|anh|bạn|di|nhe|nao|lai|da)"  # what makes a Vietnamese order sound friendly
+_VIETNAMESE = {  # some without accents too, where that can mean nothing else
+    "yes": rf"(?:(?:có|ừ|ừm|ờ|vâng|dạ|đúng|phải|rồi|được|đồng ý|chắc chắn|tất nhiên|co|u|um|uh|vang|duoc|dc|đc|oke?)(?: |$))+(?:(?:cứ )?(?:làm|bấm|nhấn|tiếp tục)(?: {_SOFT})*)?"
+           rf"|(?:cứ |cu )?(?:làm|lam)(?: (?:đi|luôn|di|luon))+|(?:cứ )?(?:bấm|nhấn) đi|xác nhận",
+    "no": rf"(?:(?:không|khong|ko|hông|đừng|khỏi|chưa|dạ|thôi) )*(?:không|khong|ko|hông|đừng|khỏi|chưa)(?: (?:cần|làm|được|phải|đâu|vậy|thế|{_SOFT}))*|để yên(?: {_SOFT})*",
+    "stop": rf"(?:(?:thôi|dừng|ngừng|ngưng|hủy|huỷ|thoi|ngung|huy|dung lai)(?: |$))+(?:(?:việc đó|(?:không|đừng) làm nữa|{_SOFT})(?: {_SOFT})*)?"
+            rf"|(?:đừng|không) làm nữa(?: {_SOFT})*|(?:bỏ|kệ|quên)(?: (?:qua|nó))?(?: {_SOFT})+|đủ rồi",
+    "wait": rf"(?:(?:đợi|chờ|khoan|từ(?: từ)?|doi)(?: |$))+(?:(?:(?:mình|tôi|em|anh) )?(?:(?:một |1 )?(?:chút|tí|xíu|lát|giây|phút)|{_SOFT})(?: {_SOFT})*)?",
+    "on": rf"(?:cứ )?(?:làm )?(?:tiếp|tiep)(?: (?:tục|tuc|làm|{_SOFT}))*",
+}
 
 
 def plain(text: str) -> str:
     """ "Okay, Bolt, stop, stop please." is "stop"."""
-    bare = " ".join(re.findall(r"[\w'’-]+", text.lower())).replace("’", "'")
+    bare = " ".join(re.findall(r"[\w'’-]+", unicodedata.normalize("NFC", text.lower()))).replace("’", "'")
     less = " ".join(_NICE.sub(" ", re.sub(rf"\b(?:{current().called()})\b", " ", bare, flags=re.I)).split())
     return re.sub(r"\b(.+?)(?: \1\b)+", r"\1", less) or bare  # "okay" alone stays what it is
 
@@ -47,6 +59,8 @@ def word(text: str, *, asked: bool | str = False, working: bool = False, stopped
         return "yes"
     if asked and (names := re.fullmatch(r"(send|submit|post|delete|remove|install) (?:it|that)", said)):
         return "yes" if asked is True or names[1] in asked.lower() else ""  # "send it" is no yes to "Should I press Discard?"
+    if vietnamese() and (kind := next((kind for kind in kinds if re.fullmatch(_VIETNAMESE[kind], said)), "")):
+        return kind
     return next((kind for kind in kinds if re.fullmatch(_WORDS[kind], said)), "")
 
 
@@ -132,6 +146,7 @@ class Meant:
     same: bool = False  # it belongs to the job she has or just had, and `task` is that job as it is now
     long: bool = False  # a whole game or so, not a short order
     heard: str = ""     # his sentence as he must have said it, when it was heard badly
+    english: str = ""   # and what it is in English, when he spoke Vietnamese
 
 
 def site(address: str) -> str:

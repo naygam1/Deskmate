@@ -12,6 +12,8 @@ import threading
 import urllib.parse
 import urllib.request
 
+from server.language import say
+
 
 class Agent:
     def __init__(self, base_url: str, token: str, control, describe=lambda: {}, brain=None, voice=None) -> None:
@@ -77,19 +79,20 @@ class Agent:
             threading.Thread(target=self._lend, args=(job,), daemon=True).start()
             return
         if not self.allow_orders():
-            self._call("POST", "/api/agent/result", {"id": job.get("id", ""), "say": "Orders from the phone are turned off in the settings on the PC."})
+            self._call("POST", "/api/agent/result", {"id": job.get("id", ""), "say": say("Orders from the phone are turned off in the settings on the PC.")})
             return
         try:
             result = self.control.handle(str(job.get("text", "")))
         except Exception as exc:  # noqa: BLE001 - always answer the phone
             result = None
-            say = f"That failed on the PC: {str(exc)[:120]}"
+            answer = f"That failed on the PC: {str(exc)[:120]}"
         else:
-            say = result.say if result else "The PC doesn't know how to do that."
+            answer = result.say if result else "The PC doesn't know how to do that."
+        answer = say(answer)
         self._call("POST", "/api/agent/result",
-                   {"id": job.get("id", ""), "say": say, "confirm": bool(result and result.confirm)})
+                   {"id": job.get("id", ""), "say": answer, "confirm": bool(result and result.confirm)})
         if self.on_done:
-            self.on_done(str(job.get("text", "")), say)
+            self.on_done(str(job.get("said") or job.get("text", "")), answer)
 
     def _lend(self, job: dict) -> None:
         """The model's address, for the server to ask by itself, or a line as a recording."""

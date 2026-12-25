@@ -11,7 +11,7 @@ import time
 from collections.abc import Iterator
 from datetime import datetime
 
-from .. import character
+from .. import character, language
 from ..memory.conversation import ConversationMemory
 from .llm import LLMError, LLMProvider, LLMReply
 
@@ -89,6 +89,16 @@ class Brain:
     def now(self) -> datetime:
         return datetime.now()
 
+    def english(self, message: str) -> str:
+        """What the user wants in Vietnamese as an English command, for what works without the model. Any other message as it is."""
+        if not language.wish(message):
+            return message
+        try:
+            return language.english(lambda rules, said: self.provider.complete(rules, [{"role": "user", "content": said}], temperature=0, max_tokens=160),
+                                   message)
+        except LLMError:
+            return message
+
     def _context(self, message: str, extra_context: str | None = None) -> list[dict[str, str]]:
         """The conversation so far and this message, with notes about the calendar and memories after it."""
         context = [*self.memory.as_messages(), {"role": "user", "content": message}]
@@ -96,17 +106,18 @@ class Brain:
         return [*context, *({"role": "system", "content": text} for text in (note, extra_context) if text)]
 
     def _prompt_now(self) -> str:
-        """The character, plus the facts that change: the time, and what it can really do."""
+        """The character, plus the facts that change: the time, the language, and what it can really do."""
+        remind = "'nhắc mình ...'" if language.vietnamese() else "'remind me ...'"
         return (
             f"{character.current().prompt()}\n\n"
             f"It is now {self.now():%A %d %B %Y, %H:%M} where the user is.\n\n"
             "What you can really do in this chat: talk, and remember things the user asks you "
             "to remember. Reminders are saved only when the user says "
-            "'remind me ...' with a time, and you are not the one who saves them, "
+            f"{remind} with a time, and you are not the one who saves them, "
             "so never claim to have set one. You cannot open apps, play music or see "
             "the screen unless a [screen] note is given: things to do on this PC are for control mode, "
             "which the user switches on. Never say you did something unless a note says it was done.\n\n"
-            "Always answer in English, in Latin letters only, even if asked in another language. Your answers "
+            f"{language.rule()} Your answers "
             "are read aloud, so keep them to one to three short sentences.\n\n"
             "Never make up a past: no dreams, exams, meals, places or earlier talks "
             "that are not in this conversation or a [memory] note, neither yours nor "

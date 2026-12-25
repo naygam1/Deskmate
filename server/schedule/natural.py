@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 _ASK = re.compile(
     r"^(?:.*?[.!]\s+)?\s*(?:(?:hey|hi|oh|ok|okay|alright|thanks|thank you|also|and|so|yes|yeah)[\s,]+)*"  # said out loud, it seldom comes alone
@@ -30,6 +30,13 @@ _AT = re.compile(
     r"\b(?:at\s+(\d{1,2})(?:[:.h](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?!\d)|at\s+(noon|midnight))",
     re.IGNORECASE)
 _DAY_WORD = re.compile(rf"\b{_DAY}\b", re.IGNORECASE)
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_WEEKDAY = "|".join(WEEKDAYS)
+_MONTH = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+NAMED_DAY = (rf"(?:(?:on|this|next)\s+)+(?:{_WEEKDAY})(?:\s+next\s+week)?|on\s+(?:\d{{4}}-\d\d-\d\d|"
+             rf"(?:the\s+)?\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH}|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?)")
+_NAMED = re.compile(rf"\b(?:{NAMED_DAY}|every\s+(?:{_WEEKDAY}))\b|^(?:{_WEEKDAY})\b|\b(?:{_WEEKDAY})(?:\s+next\s+week)?$", re.IGNORECASE)
+_MORE_DAYS = re.compile(rf"\b(?:weekdays|weekends|(?:and|to)\s+(?:{_WEEKDAY}))\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -48,7 +55,20 @@ def _seconds(number: str | None, unit: str) -> float:
     return value * scale
 
 
-def _clock_time(match: re.Match, day: str, now: datetime) -> datetime | None:
+def named_day(words: str, today: date) -> date:
+    """The day that "next friday", "on friday next week", "on 5 January" or "on 2027-01-05" means. ValueError when there is none."""
+    words = words.lower()
+    if whole := re.search(r"\d{4}-\d\d-\d\d", words):
+        return date.fromisoformat(whole[0])
+    if number := re.search(r"\d+", words):
+        month = "janfebmaraprmayjunjulaugsepoctnovdec".index(re.search(_MONTH, words)[0][:3]) // 3 + 1
+        day = date(today.year, month, int(number[0]))
+        return day if day >= today else day.replace(year=today.year + 1)
+    ahead = WEEKDAYS.index(re.search(_WEEKDAY, words)[0]) - today.weekday()
+    return today + timedelta(days=ahead + 7 if "next week" in words else ahead % 7 or 7 * ("next" in words))
+
+
+def _clock_time(match: re.Match, day: str, now: datetime, on: date | None = None) -> datetime | None:
     named = (match.group(4) or "").lower()
     if named:
         hour, minute, half = (12 if named == "noon" else 0), 0, "24h"
@@ -70,6 +90,8 @@ def _clock_time(match: re.Match, day: str, now: datetime) -> datetime | None:
     else:  # "at 1": whichever 1 o'clock comes next
         hours = [hour % 12, hour % 12 + 12]
 
+    if on:  # "on friday at 3" is in the afternoon, "at 8" in the morning
+        return now.replace(year=on.year, month=on.month, day=on.day, hour=hours[-1] if hours[0] < 7 else hours[0], minute=minute, second=0, microsecond=0)
     first = now + timedelta(days=1 if day == "tomorrow" else 0)
     options = [first.replace(hour=h, minute=minute, second=0, microsecond=0) for h in hours]
     later = [o for o in options if o > now]
@@ -103,14 +125,23 @@ def parse(message: str, now: datetime) -> Request | str | None:
     else:
         at = _AT.search(rest)
         if at:
-            rest = rest[:at.start()] + rest[at.end():]
-            word = _DAY_WORD.search(rest)
-            day = word.group(1).lower() if word else ""
-            if word:
-                rest = rest[:word.start()] + rest[word.end():]
-            due = _clock_time(at, day, now)
+            rest = " ".join((rest[:at.start()] + rest[at.end():]).split()).strip(" ,.-")
+            named, word = _NAMED.search(rest), _DAY_WORD.search(rest)
+            if found := named or word:
+                rest = rest[:found.start()] + rest[found.end():]
+            if named:
+                try:
+                    due = _clock_time(at, "", now, named_day(named[0], now.date()))
+                except ValueError:
+                    return "unclear"
+                if due and due <= now and not re.search(r"\d", named[0]):  # it is that day, but too late for it
+                    due += timedelta(days=7)
+                if named[0].lower().startswith("every"):
+                    every = 7 * 86400.0
+            else:
+                due = _clock_time(at, word.group(1).lower() if word else "", now)
 
-    if due is None or (every is not None and every < 60):
+    if due is None or due <= now or (every is not None and every < 60) or _MORE_DAYS.search(rest):
         return "unclear"
     title = re.sub(r"^(?:to|that|about)\s+", "", " ".join(rest.split()).strip(" ,.-"),
                    flags=re.IGNORECASE)

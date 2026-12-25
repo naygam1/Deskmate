@@ -20,7 +20,7 @@ DATA = Path(os.environ.get("DESKMATE_DATA") or ROOT / "data")
 STARTERS = ROOT / "characters"
 KEY = re.compile(r"[a-z0-9-]{1,40}")
 PICTURES = ("figure.png", "stand.png", "sit.png", "portrait.png")
-VOICE = "voice.npy"  # one that was learned from a recording, for a character whose `voice` is "own"
+VOICE, VIETNAMESE_VOICE = "voice.npy", "voice.vi.npy"  # one that was learned from a recording, for a character whose `voice` is "own"
 
 TALKING = (
     "Talk like a real person speaking out loud, never like a service or a narrator. Only spoken words: never actions, gestures or tone "

@@ -14,6 +14,7 @@ import time
 import tkinter as tk
 from pathlib import Path
 
+from server import language
 from server.character import Character
 
 from . import desktop, motion, ui
@@ -258,7 +259,7 @@ class Companion:
 
     def say(self, text: str, system: str = "reply", on_click=None, stay: bool = False, button: str = "Okay") -> None:
         """Show this above her. With `on_click` the card has a `button` that does it."""
-        self.text, self.system, self._click = text, system, on_click
+        self.text, self.system, self._click = language.say(text), system, on_click
         self._show_words(button if on_click else "")
         self._schedule_hide(None if stay else IDLE_HIDE_MS)
 

@@ -22,8 +22,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from server.character import DATA, ROOT, VOICE, current
+from server.language import say, vietnamese
 
-HOME = ROOT / "voices"  # <name>.onnx and <name>.onnx.json
+HOME = ROOT / "voices"  # <name>.onnx and <name>.onnx.json, learned voices need what is in own/, Vietnamese what is in vi/
 WORKER = Path(__file__).with_name("voice_worker.py")
 PYTHON = str(Path(sys.executable).with_name("python.exe"))  # pythonw has no pipes to talk through
 VOICES = {  # a voice: its file, and with a colon one of the people in it
@@ -31,6 +32,16 @@ VOICES = {  # a voice: its file, and with a colon one of the people in it
     "vctk:11": "A woman from England", "vctk:12": "A man from England", "vctk:9": "A young man from the north of England",
     "vctk:2": "A woman from Scotland", "vctk:13": "A man from Scotland, deep", "vctk:6": "A young woman from Northern Ireland",
 }
+VIETNAMESE = {
+    "vi:truc-ly": "Trúc Ly, a woman from the north", "vi:mai-anh": "Mai Anh, a woman from the north, clear", "vi:xuan-tien": "Xuân Tiên, a woman from the north, like the news",
+    "vi:my-duyen": "Mỹ Duyên, a woman from the north, tells stories", "vi:ai-han": "Ái Hân, a woman from the south",
+    "vi:minh-quan": "Minh Quân, a man from the north", "vi:manh-dung": "Mạnh Dũng, a man from the north, lively", "vi:huu-quan": "Hữu Quân, a man from the north, like the news",
+    "vi:anh-khoi": "Anh Khôi, a man from the north, tells stories", "vi:duc-tri": "Đức Trí, a man from the north, calm", "vi:adam": "Adam, a man from the south",
+}
+# a character has one voice: in the other language somebody alike speaks for it
+_ALIKE = {"kristin": "vi:truc-ly", "vctk:11": "vi:mai-anh", "vctk:2": "vi:ai-han", "vctk:6": "vi:my-duyen", "bryce": "vi:minh-quan", "vctk:12": "vi:duc-tri", "vctk:9": "vi:adam", "vctk:13": "vi:anh-khoi",
+          "vi:xuan-tien": "vctk:11", "vi:manh-dung": "bryce", "vi:huu-quan": "vctk:12"}
+_ALIKE |= {there: here for here, there in _ALIKE.items() if there.startswith("vi:")}
 IDLE_SECONDS = 600
 STUCK = 120  # seconds for one line, the start included: after that the generator won't answer any more
 MAX_CHARS = 900
@@ -45,7 +56,7 @@ def sentences(text: str) -> list[str]:
     text = " ".join(text.split())[:MAX_CHARS]
     pieces: list[str] = []
     for part in re.split(r"(?<=[.!?\u2026])\s+", text):
-        if not re.search(r"[A-Za-z0-9]", part):
+        if not re.search(r"[^\W_]", part):
             continue
         if pieces and len(pieces[-1]) < 12:  # "Hah?" sounds better joined on
             pieces[-1] += " " + part
@@ -94,22 +105,34 @@ class Sound:
     pace: float = 1.0
 
 
+def knows_vietnamese() -> bool:
+    return (HOME / "vi" / "vector_estimator.onnx").is_file()
+
+
 def voices() -> list[list[str]]:
-    """What there is to choose from: [name, words for the user]."""
+    """What there is to choose from in the language that was picked: [name, words for the user]."""
+    if vietnamese() and knows_vietnamese():
+        return [[name, words] for name, words in VIETNAMESE.items()]
     return [[name, words] for name, words in VOICES.items() if (HOME / f"{name.partition(':')[0]}.onnx").is_file()]
 
 
 def learned(file: Path) -> Sound:
     """A voice that was learned from a recording. Its time belongs to it, or what the one before it said would be taken for this one's."""
-    return Sound(f"{file}|{file.stat().st_mtime_ns}")
+    return Sound(f"{file.with_suffix('.vi.npy') if vietnamese() and knows_vietnamese() else file}|{file.stat().st_mtime_ns}")
+
+
+def here(name: str) -> str:
+    """That voice, or in the other language the one like it. One that isn't on this PC gets the first there is."""
+    known = [one for one, _ in voices()]
+    return next((one for one in (name, _ALIKE.get(name), *known) if one in known), "")
 
 
 def sound() -> Sound:
-    """How the character that was picked sounds. One whose voice isn't here gets the first there is."""
-    now, known = current(), [name for name, _ in voices()]
+    """How the character that was picked sounds."""
+    now = current()
     if now.voice == "own" and (now.folder / VOICE).is_file():
         return learned(now.folder / VOICE)
-    return Sound(now.voice if now.voice in known else known[0] if known else "", now.pitch, now.pace)
+    return Sound(here(now.voice), now.pitch, now.pace)
 
 
 class LocalVoice:
@@ -140,7 +163,7 @@ class LocalVoice:
     def say(self, text: str, more: bool = False, how: Sound | None = None) -> None:
         """Queue `text`; earlier replies are still spoken first. `more` of a reply never pushes out its beginning.
         `how`: not in the character's own voice."""
-        pieces = sentences(text)
+        pieces = sentences(say(text))
         if not more and self.busy and self._pending + len(pieces) > BACKLOG:
             self.hush()  # far behind: drop the old talk, keep the new
         for piece in pieces:
@@ -149,7 +172,7 @@ class LocalVoice:
 
     def missing(self, lines: list[str]) -> list[str]:
         """Pieces of these lines that have not been made yet."""
-        pieces = [p for line in lines for p in sentences(line)]
+        pieces = [p for line in lines for p in sentences(say(line))]
         return [p for p in dict.fromkeys(pieces) if not self.path_for(p).is_file()]
 
     def prepare(self, piece: str) -> None:
@@ -164,7 +187,7 @@ class LocalVoice:
     def make(self, text: str, patience: float = 50) -> bytes:
         """All of `text` as one recording, for the phone. Slow: never on the window's thread. RuntimeError when it fails."""
         how, end = sound(), time.monotonic() + patience
-        files = {piece: self.path_for(piece, how) for piece in sentences(text)}
+        files = {piece: self.path_for(piece, how) for piece in sentences(say(text))}
         self.error = None
         for piece, path in files.items():
             if not path.is_file():

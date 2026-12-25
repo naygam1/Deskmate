@@ -10,6 +10,7 @@ import uvicorn
 
 from client.agent import Agent
 from client.control import Control
+from server import language
 from server.auth.security import hash_password
 from server.main import create_app
 
@@ -65,6 +66,25 @@ def test_phone_commands_reach_the_pc_and_confirmations_work(nova, tmp_path):
         unknown = me.post("/api/pc/command", json={"text": "how are you"}).json()
         assert "doesn't know" in unknown["say"]
     finally:
+        agent.close()
+
+
+def test_an_order_in_vietnamese_is_put_into_english_first(nova, tmp_path, monkeypatch):
+    monkeypatch.setattr(FakeLLM, "complete", lambda *_a, **_k: "open discord")
+    (tmp_path / "pc").mkdir()
+    fake, seen, shown, me = Fake(tmp_path / "pc"), [], threading.Event(), phone(nova)
+    language.choose("vi")
+    agent = Agent(nova, "pc-token", Control(fake), lambda: {})
+    agent.on_done = lambda *what: seen.append(what) or shown.set()
+    try:
+        deadline = time.time() + 10
+        while not me.get("/api/pc/status").json()["online"]:
+            assert time.time() < deadline
+            time.sleep(0.1)
+        assert me.post("/api/pc/command", json={"text": "Mở Discord đi"}).json() == {"say": "Đang mở Discord.", "confirm": False}
+        assert shown.wait(5) and fake.done == [("launch", "id:discord")] and seen == [("Mở Discord đi", "Đang mở Discord.")]
+    finally:
+        language.choose("en")
         agent.close()
 
 

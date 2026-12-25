@@ -9,3 +9,4 @@ sentencepiece==0.2.3
 python-dateutil==4.0.0
 tzdata==2026.6
 segno==1.6.6
+sea-g2p==0.13.0
