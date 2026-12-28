@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -192,7 +193,7 @@ private fun MonthCard(mate: Mate, day: LocalDate, open: () -> Unit) {
                     val date = first.plusWeeks(week).plusDays(i); val here = date == day
                     Column(Modifier.weight(1f).heightIn(min = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (date.month != day.month) return@Column
-                        Box(Modifier.size(30.dp).then(if (here) Modifier.background(ui.grad, ui.pill) else Modifier), Alignment.Center) {
+                        Box(Modifier.size(30.dp).then(if (here) Modifier.background(ui.primary, ui.pill) else Modifier), Alignment.Center) {
                             Words(date.dayOfMonth.toString(), ui.small.copy(fontWeight = FontWeight(if (here) 650 else 450)), if (here) ui.onAccent else if (date < day) ui.faint else ui.ink, lines = 1)
                         }
                         Row(Modifier.padding(top = 3.dp), Arrangement.spacedBy(3.dp)) {
@@ -211,8 +212,21 @@ private fun Greeting(now: State<LocalDateTime>, modifier: Modifier = Modifier, c
     val look = ui.look
     val hour by remember { derivedStateOf { now.value.hour } }
     val hello = remember(hour) { Native.obj("greeting", JSONObject().put("hour", hour)) }
-    Column(modifier.fillMaxWidth().feature(ui).padding(horizontal = 20.dp, vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Artwork("figure", Modifier.height(when { lying -> 96.dp; look.hero == "small" -> 110.dp; look.hero == "large" -> 300.dp; else -> 200.dp }).press(label = "Open chat", deep = .97f, click = chat), 900, ContentScale.Fit, frame = false)
+    val face = ui.accentInk
+    val height = when { lying -> 96.dp; look.hero == "small" -> 110.dp; look.hero == "large" -> 300.dp; else -> 200.dp }
+    Column(modifier.fillMaxWidth().card(ui, fill = ui.tinted).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Artwork("figure", Modifier.fillMaxWidth().height(height).drawBehind {
+            val radius = size.minDimension / 2
+            drawCircle(face, radius, alpha = .07f)
+            repeat(60) { minute ->
+                val hourMark = minute % 5 == 0
+                val length = radius * if (hourMark) .11f else .045f
+                rotate(minute * 6f) {
+                    val start = Offset(center.x, center.y - radius)
+                    drawLine(face, start, start + Offset(0f, length), (if (hourMark) 2.dp else 1.dp).toPx(), alpha = if (hourMark) .8f else .32f)
+                }
+            }
+        }.press(label = "Open chat", deep = .97f, click = chat), 900, ContentScale.Fit, Alignment.Center, frame = false)
         Words(hello.getString("heading"), ui.title, modifier = Modifier.padding(top = 10.dp).fit(), lines = 1)
         Words(look.hello.ifBlank { hello.getString("line") }, ui.body, ui.ink.copy(alpha = .82f), lines = 4, align = TextAlign.Center)
         if (look.heroAsk || look.heroCall) Row(Modifier.padding(top = 13.dp), Arrangement.spacedBy(10.dp)) {

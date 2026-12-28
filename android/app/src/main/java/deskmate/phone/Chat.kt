@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.ContentScale
@@ -194,10 +193,9 @@ private fun Bubble(line: Say, up: Boolean, down: Boolean, time: Boolean, newest:
                     look.bubble == "soft" -> ui.solid.mix(ui.accent, .31f)
                     else -> ui.accent
                 }
-                val fill = if (!mine || own.isNotEmpty()) SolidColor(color) else if (look.bubble == "soft") Brush.linearGradient(listOf(color, ui.solid.mix(ui.partner, .38f))) else ui.grad
                 val ink = when { line.failed -> ui.bad; mine && own.isEmpty() && look.bubble != "soft" -> ui.onAccent; else -> color.words() }
                 Box(Modifier.onPlaced { place[0] = it }.press(line.text.isNotEmpty(), if (line.failed) "Try again" else "Copy, read aloud or share", deep = .98f, hold = ::options) { if (line.failed) mate.retry(line) else options() }
-                    .clip(shape).background(fill).then(if (mine || own.isNotEmpty()) Modifier else Modifier.border(1.dp, ui.line, shape))
+                    .clip(shape).background(color).then(if (mine || own.isNotEmpty()) Modifier else Modifier.border(1.dp, ui.line, shape))
                     .semantics { stateDescription = if (mine) "You" else "$me" }.animateContentSize(ui.move(200)).padding(horizontal = 14.dp, vertical = 9.dp)) {
                     if (line.text.isEmpty()) Dots()
                     else Written(if (line.failed) line.text + "\nTap to try again" else line.text, ui.words(look.chatSize.toFloat()).copy(color = ink), written)
@@ -270,7 +268,7 @@ private fun Composer(mate: Mate, modifier: Modifier) {
                 items(QUICK) { Chip(it, fill = if (ui.dark) ui.fillMore else ui.float) { mate.send(it) } }
             }
         }
-        Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().card(ui, minOf(ui.r * 1.4f, 30.dp), ui.float, 1.5f).padding(6.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp).fillMaxWidth().card(ui, ui.r, ui.float, 1.5f).padding(6.dp)) {
             AnimatedVisibility(photo != null, enter = expandVertically(ui.move(260)) + fadeIn(ui.fade(200)), exit = shrinkVertically(ui.move(200)) + fadeOut(ui.fade(120))) {
                 Row(Modifier.padding(start = 6.dp, top = 6.dp, bottom = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(64.dp).clip(RoundedCornerShape(minOf(ui.mid, 16.dp))).background(ui.fill)) { small?.let { Image(it, "Your photo", Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }

@@ -191,7 +191,7 @@ private fun Mini(name: String, its: Ui, on: Boolean, modifier: Modifier, pick: (
             drawRect(its.page)
             its.glows.zip(listOf(Offset(0f, 0f), Offset(size.width, size.height), Offset(size.width, 0f))).forEach { (glow, at) -> drawCircle(Brush.radialGradient(listOf(glow, glow.copy(alpha = 0f)), at, size.width * .9f), size.width * .9f, at) }
             card(9f, 10f, 40f, 8f, its.ink)
-            card(9f, 27f, 82f, 30f, its.solid); drawCircle(its.grad, 8 * u, Offset(23 * u, 42 * u)); card(37f, 35f, 34f, 5f, its.ink); card(37f, 45f, 24f, 4f, its.soft)
+            card(9f, 27f, 82f, 30f, its.solid); drawCircle(its.primary, 8 * u, Offset(23 * u, 42 * u)); card(37f, 35f, 34f, 5f, its.ink); card(37f, 45f, 24f, 4f, its.soft)
             card(9f, 63f, 38f, 24f, its.solid.mix(its.amber, .3f)); card(53f, 63f, 38f, 24f, its.tinted)
             drawRoundRect(its.solid, Offset(20 * u, 95 * u), Size(60 * u, 13 * u), CornerRadius(7 * u)); drawCircle(its.accent, 4 * u, Offset(32 * u, 101.5f * u)); drawCircle(its.faint, 3 * u, Offset(50 * u, 101.5f * u)); drawCircle(its.faint, 3 * u, Offset(68 * u, 101.5f * u))
         }

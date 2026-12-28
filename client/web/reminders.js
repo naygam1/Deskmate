@@ -159,15 +159,16 @@ function timers({ left, going, lengths, timers: box }) {
     clearTimeout(rest);
     cancelAnimationFrame(frame);
     if (state.page !== "notes" || document.hidden) return;
+    const still = document.documentElement.dataset.motion === "off";
     let next = Infinity;  // ms until there is something new to paint
     for (const timer of state.timers ?? []) {
       const el = box.rows?.get(timer.id)?.el, now = leftOf(timer), part = Math.min(1, now / timer.seconds);
       if (!el) continue;
       write(el.time, span(now));
       el.full ??= 0;
-      el.full = look.motion === "off" || Math.abs(part - el.full) < .003 ? part : el.full + (part - el.full) * .16;  // a minute more, and it swings there
+      el.full = still || Math.abs(part - el.full) < .003 ? part : el.full + (part - el.full) * .16;  // a minute more, and it swings there
       if (!(Math.abs(el.full - el.drawn) < .0007)) el.arc.style.strokeDashoffset = (el.drawn = el.full) - 1;  // not worth painting below a quarter of a pixel
-      next = Math.min(next, el.full !== part ? 0 : timer.ends && now ? Math.min(now % 1 * 1000 + 1, look.motion === "off" ? 1000 : Math.max(16, timer.seconds * .7)) : Infinity);  // the next second, or a quarter of a pixel
+      next = Math.min(next, el.full !== part ? 0 : timer.ends && now ? Math.min(now % 1 * 1000 + 1, still ? 1000 : Math.max(16, timer.seconds * .7)) : Infinity);  // the next second, or a quarter of a pixel
     }
     if (!next) frame = requestAnimationFrame(run); else if (next < Infinity) rest = setTimeout(run, next);
   }

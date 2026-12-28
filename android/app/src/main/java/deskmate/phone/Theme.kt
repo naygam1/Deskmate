@@ -21,7 +21,8 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -48,14 +49,14 @@ import org.json.JSONObject
 // How the app looks: every choice, the ready-made themes (the same twelve as on the PC), and what follows from them.
 
 val DEFAULTS: Map<String, Any> = linkedMapOf(
-    "mode" to "auto", "accent" to "#0a7aff", "tint" to "#a9d4ff", "tintAmount" to 50,
-    "back" to "glow", "drift" to false,
-    "glass" to 30, "shadow" to 50, "lines" to false,
-    "font" to "", "size" to 100, "weight" to "normal", "round" to 22, "room" to "normal",
+    "mode" to "auto", "accent" to "#106553", "tint" to "#b9dfcf", "tintAmount" to 50,
+    "back" to "plain", "drift" to false,
+    "glass" to 10, "shadow" to 20, "lines" to true,
+    "font" to "", "size" to 100, "weight" to "normal", "round" to 14, "room" to "normal",
     "motion" to "smooth", "change" to "fade", "buzz" to true,
     "tabs" to "home chat calendar notes", "barFloat" to true, "barNames" to true, "start" to "home",
     "hero" to "medium", "heroAsk" to true, "heroCall" to true, "hello" to "", "widgets" to "today2 reminders2 pc1 memories1 month3",
-    "bubble" to "soft", "mine" to "", "hers" to "", "bubbleRound" to 18, "chatSize" to 16, "faces" to true, "quick" to true, "enterSends" to true,
+    "bubble" to "soft", "mine" to "", "hers" to "", "bubbleRound" to 14, "chatSize" to 16, "faces" to true, "quick" to true, "enterSends" to true,
     "view" to "3 Days", "weekStart" to 1, "clock24" to true, "hourHeight" to 56, "dayStart" to 8, "weekends" to true, "solidEvents" to false, "monthNames" to false, "hideKinds" to "",
     "Personal" to "#d9668b", "Class" to "#3b82f0", "Work" to "#9a6bdc", "Gym" to "#34b36a", "Other" to "#e6982e",
 )
@@ -142,7 +143,6 @@ fun hex(color: Color): String = "#%02x%02x%02x".format((color.red * 255 + .5f).t
 
 /** [share] of [over] mixed into this colour, the way eyes see it (Oklab). */
 fun Color.mix(over: Color, share: Float): Color = lerp(this, over, share.coerceIn(0f, 1f))
-fun Color.lightness(): Float = convert(ColorSpaces.Oklab).red
 private fun Color.light(change: (Float) -> Float): Color = convert(ColorSpaces.Oklab).let { Color(change(it.red), it.green, it.blue, 1f, ColorSpaces.Oklab).convert(ColorSpaces.Srgb) }
 private fun Color.turn(degrees: Float): Color = convert(ColorSpaces.Oklab).let {
     val a = Math.toRadians(degrees.toDouble()); val c = Math.cos(a).toFloat(); val s = Math.sin(a).toFloat()
@@ -155,7 +155,7 @@ private fun Color.partner(): Color {
     return turn(if (hue in 118.0..325.0) 34f else -34f).light { it + .05f }
 }
 /** Black or white words, whichever reads better on this colour. */
-fun Color.words(): Color = if (lightness() < .71f) Color.White else Color(0xFF1B1B1D)
+fun Color.words(): Color = if (luminance() < .18f) Color.White else Color.Black
 
 private val EASE = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
@@ -166,17 +166,17 @@ class Ui(val look: Look, val dark: Boolean) {
     private val plain = look.back == "plain"
     val tint = colour(look.tint).let { if (dark) it.light { l -> minOf(l, .48f) } else it }  // a light one would shine through white words
     val share = look.tintAmount / 100f
-    val page = (if (dark) Color(0xFF161618) else Color(0xFFF8F8FA)).mix(tint, share * when { dark && plain -> 1f; dark -> .34f; plain -> .6f; else -> .42f })
-    val solid = (if (dark) Color(0xFF262629) else Color.White).mix(tint, share * if (dark) .16f else .07f)
+    val page = (if (dark) Color(0xFF151B19) else Color(0xFFF8F8FA)).mix(tint, share * when { dark && plain -> 1f; dark -> .34f; plain -> .6f; else -> .42f })
+    val solid = (if (dark) Color(0xFF242C29) else Color.White).mix(tint, share * if (dark) .16f else .07f)
     val card = solid.copy(alpha = 1 - look.glass / 100f * .75f)
     val float = solid.copy(alpha = .96f)
     /** The bar at the bottom, with what is behind it out of focus. */
     val glass = solid.copy(alpha = 1 - look.glass / 100f * .8f)
     /** Shadows, lines, fills and quiet words take a little of the tint, so nothing looks dirty grey. */
     val shadow = if (dark) Color.Black else tint.light { .32f }
-    val ink = if (dark) Color(0xFFF5F5F7) else Color(0xFF1D1D1F).mix(shadow, .12f)
-    val soft = if (dark) Color(0xFFB0B1B9).mix(tint, .1f) else Color(0xFF62626A).mix(shadow, .35f)
-    val faint = if (dark) Color(0xFF93939C).mix(tint, .08f) else Color(0xFF82828B).mix(shadow, .22f)
+    val ink = if (dark) Color(0xFFF5F5F7) else Color(0xFF172823).mix(shadow, .12f)
+    val soft = if (dark) Color(0xFFB0B1B9).mix(tint, .1f) else Color(0xFF50615B).mix(shadow, .35f)
+    val faint = if (dark) Color(0xFFACB7B4).mix(tint, .08f) else Color(0xFF65716D).mix(shadow, .22f)
     private val wash = if (dark) Color.White.mix(tint, .25f) else shadow
     val line = wash.copy(alpha = if (dark) .11f else .13f)
     val fill = wash.copy(alpha = if (dark) .08f else .065f)
@@ -189,7 +189,7 @@ class Ui(val look: Look, val dark: Boolean) {
     /** The ground of a chip that is not chosen. */
     val chip = accent.copy(alpha = if (dark) .16f else .09f)
     val partner = accent.partner()
-    val grad = Brush.linearGradient(listOf(accent, partner))
+    val primary = SolidColor(accent)
     val tinted = solid.mix(accent, if (dark) .12f else .07f)
     val bad = if (dark) Color(0xFFFF6B72) else Color(0xFFD02B3C)
     val good = Color(0xFF34C759)
@@ -207,14 +207,14 @@ class Ui(val look: Look, val dark: Boolean) {
     private val extra = when (look.weight) { "light" -> -100; "strong" -> 100; else -> 0 }
     fun words(size: Float, weight: Int = 400, tight: Float = 0f, line: Float = 1.3f) = TextStyle(fontFamily = family, fontSize = (size * look.size / 100).sp,
         fontWeight = FontWeight((weight + extra).coerceIn(300, 800)), letterSpacing = tight.em, lineHeight = line.em)
-    val title = words(28f, 700, -.02f, 1.15f)
+    val title = words(29f, 720, -.035f, 1.15f)
     val big = words(21f, 650, -.015f, 1.2f)
     val head = words(16f, 600, -.005f)
     val body = words(16f)
     val small = words(13.5f)
-    val tiny = words(11.5f, 500)
-    /** Big light numbers for times; use copy(fontSize = …) for other sizes. */
-    val clock = words(46f, 300, -.045f, 1.05f).copy(fontFeatureSettings = "tnum")
+    val tiny = words(12f, 500)
+    /** Tabular numbers for times; use copy(fontSize = …) for other sizes. */
+    val clock = words(46f, 560, -.045f, 1.05f).copy(fontFeatureSettings = "tnum")
 
     val pace = when (look.motion) { "off" -> 0f; "quick" -> .6f; "bouncy" -> 1.15f; else -> 1f }
     /** For things that move. */

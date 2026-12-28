@@ -43,7 +43,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -272,7 +271,7 @@ private fun Cover(open: Boolean, body: @Composable () -> Unit) =
     AnimatedVisibility(open, enter = fadeIn(ui.fade(200)) + scaleIn(ui.move(), initialScale = .97f), exit = fadeOut(ui.fade(160)) + scaleOut(ui.fade(160), targetScale = .98f)) { body() }
 
 private val GLASS = Build.VERSION.SDK_INT >= 33  // older phones can't blur, or forget to do it again when the page moves; there the bar is solid
-private fun barRound(ui: Ui): Dp = if (ui.look.barFloat) minOf(ui.r * 1.4f, 31.dp) else 0.dp
+private fun barRound(ui: Ui): Dp = if (ui.look.barFloat) ui.r else 0.dp
 
 /** The pages, kept as a picture for the glass of the bar: under the bar they are only seen through it, and around a floating one they melt away. */
 private fun Modifier.pane(behind: GraphicsLayer, bar: State<Rect>, round: Dp, melts: Dp): Modifier = drawWithContent {
@@ -310,14 +309,15 @@ private fun TabBar(nav: Nav, behind: GraphicsLayer, place: MutableState<Rect>, m
     val radius = barRound(ui)
     val inner = if (look.barFloat) maxOf(0.dp, radius - 5.dp) else ui.mid
     val nature = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val light = remember(ui) { Brush.linearGradient(listOf(ui.accent.copy(alpha = if (ui.dark) .3f else .19f), ui.partner.copy(alpha = if (ui.dark) .34f else .24f))) }
     Box(modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
         .then(if (look.barFloat) Modifier.padding(bottom = nature).padding(horizontal = 14.dp, vertical = 9.dp).widthIn(max = 520.dp) else Modifier).fillMaxWidth()
         .onGloballyPositioned { place.value = it.boundsInRoot() }.then(if (GLASS) Modifier.frost(behind, place, radius) else Modifier)
         .card(ui, radius, if (GLASS) ui.glass else ui.float, if (look.barFloat) 1.7f else 1f).pointerInput(Unit) { detectTapGestures { } }) {
         Row(Modifier.fillMaxWidth().padding(bottom = if (look.barFloat) 0.dp else nature).height(if (look.barFloat) 62.dp else 60.dp).padding(5.dp).drawBehind {
             val w = size.width / count; val a = minOf(front.value, back.value) * w; val b = maxOf(front.value, back.value) * w + w
-            drawRoundRect(light, Offset(a, 0f), Size(b - a, size.height), CornerRadius(minOf(inner.toPx(), size.height / 2)))
+            drawRoundRect(ui.accentSoft, Offset(a, 0f), Size(b - a, size.height), CornerRadius(minOf(inner.toPx(), size.height / 2)))
+            val mark = minOf(w * .42f, 28.dp.toPx())
+            drawRoundRect(ui.accentInk, Offset((a + b - mark) / 2, 0f), Size(mark, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
         }) {
             (tabs.map { Triple(it.title, it.icon, it) } + Triple("More", I.more, null)).forEachIndexed { i, (name, icon, spot) ->
                 val on = i == chosen
@@ -330,7 +330,7 @@ private fun TabBar(nav: Nav, behind: GraphicsLayer, place: MutableState<Rect>, m
                     if (spot == null) nav.show { close -> More(nav, close) } else if (on) nav.part = null else nav.go(spot)
                 }.semantics(mergeDescendants = true) { selected = on; if (!look.barNames) contentDescription = name }, Arrangement.Center, Alignment.CenterHorizontally) {
                     Sign(icon, if (look.barNames) 23.dp else 26.dp, color, Modifier.graphicsLayer { val k = 1 + .1f * lit.value - .16f * push.value; scaleX = k; scaleY = k; translationY = -1.dp.toPx() * lit.value }) { lit.value }
-                    if (look.barNames) Words(name, ui.tiny.copy(fontSize = ui.tiny.fontSize * .92f, fontWeight = FontWeight(if (on) 640 else 520)), color, Modifier.padding(horizontal = 2.dp).padding(top = 2.dp).fit(), lines = 1)
+                    if (look.barNames) Words(name, ui.tiny.copy(fontSize = ui.tiny.fontSize, fontWeight = FontWeight(if (on) 640 else 520)), color, Modifier.padding(horizontal = 2.dp).padding(top = 2.dp).fit(), lines = 1)
                 }
             }
         }

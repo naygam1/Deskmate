@@ -1,38 +1,58 @@
-/* Home: the hello over a picture, and the widgets. */
-
+/* Home pairs the greeting with the clock. A chosen picture fills the same space. */
 .home { container: home / inline-size; }
-.hero { --dusk: oklch(from var(--tint) .2 min(c, .07) h); position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: clamp(17rem, 25vw, 27rem); margin-bottom: var(--gap); border-radius: var(--r); overflow: hidden; isolation: isolate; color: #fff; box-shadow: var(--lift); }
-.hero.small { height: clamp(13rem, 17vw, 19rem); }
-.hero.large { height: clamp(22rem, 35vw, 41rem); }
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between;
+  gap: 1.5rem; padding: 1.35rem clamp(1.3rem, 3.5cqi, 3rem); margin-bottom: var(--gap);
+  border-radius: var(--r); background: var(--tinted); box-shadow: var(--lift);
+}
+[data-lines=true] .hero { box-shadow: var(--lift), inset 0 0 0 1px var(--line); }
+.hero:is(.none, .empty) > img { display: none; }
+.hero.empty { height: auto; min-height: 0; color: inherit; text-align: start; }  /* not the centred "nothing here" of other pages */
+.hero:not(.none, .empty) { min-height: clamp(17rem, 25vw, 27rem); color: white; }
+.hero.small:not(.empty) { min-height: clamp(13rem, 17vw, 19rem); }
+.hero.large:not(.empty) { min-height: clamp(22rem, 35vw, 41rem); }
 .hero > img { position: absolute; inset: -8px; width: calc(100% + 16px); height: calc(100% + 16px); object-fit: cover; z-index: -2; pointer-events: none; transition: translate calc(700ms * var(--pace)) var(--ease); }
-.hero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to top, rgb(from var(--dusk) r g b / .78), rgb(from var(--dusk) r g b / .22) 46%, transparent 72%), linear-gradient(to right, rgb(from var(--dusk) r g b / .5), transparent 60%); }
-.hero .words { padding: 1.5rem 1.7rem 1.6rem; }
-.hero .words h2 { font-size: clamp(2.5rem, 5.2cqi, 3.7rem); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; text-shadow: 0 2px 22px rgb(from var(--dusk) r g b / .55); overflow: hidden; text-overflow: ellipsis; padding-bottom: .06em; }
-.hero .words p { margin-top: .15rem; font-size: 1.14rem; opacity: .95; text-shadow: 0 1px 10px rgb(from var(--dusk) r g b / .7); }
-.reach { display: flex; gap: .65rem; margin-top: 1.05rem; }
-.reach .btn { height: 2.95rem; padding: 0 1.35rem; }
-.glassy { display: flex; align-items: center; gap: .4rem; flex: 0 1 27rem; min-width: 0; height: 2.95rem; padding: 0 .4rem 0 .35rem; border-radius: 2rem; background: rgb(255 255 255 / .22); backdrop-filter: blur(20px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .5), 0 10px 30px -12px rgb(0 0 0 / .45); transition: background var(--calm); }
+.hero:not(.none, .empty)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(0 0 0 / .78), rgb(0 0 0 / .58) 45%, transparent 82%); }
+.hero .words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hero .words h2 { font-size: clamp(2rem, 5cqi, 3.6rem); font-weight: 720; line-height: 1.08; letter-spacing: -.04em; }
+.hero .words p { margin-top: .4rem; font-size: 1.1rem; text-wrap: pretty; }
+.hero:is(.none, .empty) p { color: var(--ink-soft); }
+.reach { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.35rem; }
+.reach:not(:has(> :not([hidden]))) { display: none; }
+.reach .btn { height: 3.1rem; max-width: 100%; }
+.reach .btn span { overflow: hidden; text-overflow: ellipsis; }
+.glassy { display: flex; align-items: center; flex: 1 1 12rem; max-width: 29rem; min-width: 0; height: 3.1rem; padding: 0 .45rem; border-radius: var(--r-mid); background: var(--card-plain); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .glassy input:is(:not([type]), [type=text]) { flex: 1; background: none; font-size: 1.04rem; }
-.glassy ::placeholder { color: rgb(255 255 255 / .88); }
 .glassy input:focus-visible:is(:not([type]), [type=text]) { box-shadow: none; }
-.glassy:focus-within { background: rgb(255 255 255 / .32); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .6), 0 0 0 3px rgb(255 255 255 / .35); }
-/* the time, the day and the next alarm, on quiet glass */
-.glance { position: absolute; top: 1rem; right: 1rem; gap: .95rem; padding: .6rem 1.05rem .65rem; border-radius: min(var(--r), 1.4rem); background: rgb(from var(--dusk) r g b / .34); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .28); }
-.glance:hover { background: rgb(from var(--dusk) r g b / .48); }
-.glance .big-time { font-size: 2.15rem; font-weight: 350; }
-.glance > span { display: grid; gap: .05rem; line-height: 1.35; text-align: left; }
-.glance span b { font-size: .92rem; font-weight: 560; }
-.glance span small { display: flex; align-items: center; gap: .35rem; color: inherit; opacity: .86; }
-/* no picture: the same words on the page itself */
-.hero:is(.none, .empty) { flex-direction: row-reverse; align-items: flex-start; justify-content: space-between; height: auto; overflow: visible; border-radius: 0; box-shadow: none; color: inherit; }
-.hero:is(.none, .empty)::after, .hero:is(.none, .empty) > img { display: none; }
-.hero:is(.none, .empty) .words { flex: 1; min-width: 0; padding: .2rem 0 .5rem; }
-.hero:is(.none, .empty) :is(h2, p) { text-shadow: none; }
-.hero:is(.none, .empty) .words p { color: var(--ink-soft); }
-.hero:is(.none, .empty) .glance { position: static; background: var(--card); box-shadow: var(--lift); backdrop-filter: none; }
-.hero:is(.none, .empty) .glassy { background: var(--card); box-shadow: var(--lift); }
-.hero:is(.none, .empty) .glassy:focus-within { box-shadow: var(--lift), 0 0 0 2px var(--accent); }
-.hero:is(.none, .empty) ::placeholder { color: var(--ink-faint); }
+.glassy:focus-within { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* A minute scale and longer hour marks, like the one around the phone portrait. */
+.glance {
+  position: relative; flex: none; flex-direction: column; justify-content: center; gap: .3rem;
+  width: 13.5rem; min-height: 13.5rem; padding: 1.6rem; border-radius: 50%;
+  background: var(--card-plain); color: var(--accent-ink); text-align: center;
+}
+.glance::before, .glance::after {
+  content: ""; position: absolute; inset: .45rem; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(currentColor 0deg 1.3deg, transparent 1.3deg 30deg);
+  mask: radial-gradient(closest-side, transparent 88%, black 89%);
+}
+.glance::after { opacity: .42; background: repeating-conic-gradient(currentColor 0deg .7deg, transparent .7deg 6deg); mask: radial-gradient(closest-side, transparent 95%, black 96%); }
+.glance:hover { box-shadow: 0 0 0 2px var(--accent-ink); }
+.glance .big-time { font-size: 2.45rem; }
+.glance > span { display: grid; gap: .2rem; line-height: 1.3; color: var(--ink); }
+.glance span b { font-size: .88rem; font-weight: 600; }
+.glance span small { display: flex; justify-content: center; align-items: center; gap: .3rem; }
+@container home (width < 43rem) {
+  .hero { flex-direction: column; align-items: stretch; gap: .9rem; }
+  .hero:not(.none, .empty)::after { background: rgb(0 0 0 / .63); }
+  .glance { width: 100%; min-height: 0; flex-direction: row; justify-content: space-between; text-align: right; padding: .65rem 1rem; border-radius: var(--r-mid); }
+  .glance::before, .glance::after { display: none; }
+  .glance .big-time { font-size: 1.85rem; }
+  .glance span small { justify-content: end; }
+  .reach { margin-top: .9rem; }
+}
 
 .widgets { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17.6rem, 100%), 1fr)); grid-auto-rows: 16.6rem; gap: var(--gap); }
 .widget { position: relative; display: flex; flex-direction: column; min-width: 0; padding: .95rem 1.05rem 1.05rem; overflow: hidden; transition: scale var(--calm) var(--spring), box-shadow var(--calm); }

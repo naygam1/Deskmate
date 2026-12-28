@@ -177,8 +177,8 @@ fun Modifier.feature(ui: Ui, radius: Dp = ui.r): Modifier = card(ui, radius, ui.
 
 /** A little light in its own colour under the main thing to press. */
 private fun Modifier.glow(ui: Ui, color: Color): Modifier = drawWithCache {
-    val r = size.height / 2; val by = minOf(7.dp.toPx(), size.width * .14f); val drop = 5.dp.toPx()
-    val light = softPaint((if (ui.dark) .3f else .4f) * ui.look.shadow / 50f, 9.dp.toPx(), color)
+    val r = size.height / 2; val by = minOf(7.dp.toPx(), size.width * .14f); val drop = 2.dp.toPx()
+    val light = softPaint((if (ui.dark) .3f else .4f) * ui.look.shadow / 50f, 5.dp.toPx(), color)
     onDrawBehind { drawIntoCanvas { it.drawRoundRect(by, by + drop, size.width - by, size.height + drop * .5f, r, r, light) } }
 }
 
@@ -305,13 +305,13 @@ fun LazyItemScope.glide(): Modifier { val ui = ui; return Modifier.animateItem(u
 
 // ------------------------------------------------------------------ controls
 
-/** A pill: [main] is the one thing to do here, [quiet] has no ground, [bad] takes something away, and the plain one is soft. */
+/** A button: [main] is the one thing to do here, [quiet] has no ground, [bad] takes something away, and the plain one is soft. */
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, icon: I? = null, main: Boolean = false, bad: Boolean = false, quiet: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val fill = when { main && bad -> SolidColor(ui.bad); main -> ui.grad; quiet -> SolidColor(Color.Transparent); bad -> SolidColor(ui.bad.copy(alpha = .12f)); else -> SolidColor(ui.accentSoft) }
+    val fill = when { main && bad -> SolidColor(ui.bad); main -> ui.primary; quiet -> SolidColor(Color.Transparent); bad -> SolidColor(ui.bad.copy(alpha = .12f)); else -> SolidColor(ui.accentSoft) }
     val ink = when { main && bad -> ui.bad.words(); main -> ui.onAccent; bad -> ui.bad; else -> ui.accentInk }
     Row(modifier.alpha(if (enabled) 1f else .42f).press(enabled) { onClick() }.then(if (main) Modifier.glow(ui, if (bad) ui.bad else ui.accent) else Modifier)
-        .pill(ui, fill).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        .clip(RoundedCornerShape(ui.mid)).background(fill).heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
         Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         if (icon != null) Sign(icon, 19.dp, ink)
         Words(text, ui.head.copy(fontWeight = FontWeight(560)), ink, Modifier.fit(), lines = 1)
@@ -328,8 +328,8 @@ private fun Morph(icon: I, size: Dp, color: Color) {
 
 /** A round button with a picture on it. [label] is what it does, for people who can't see it. */
 @Composable
-fun Round(icon: I, label: String, modifier: Modifier = Modifier, size: Dp = 44.dp, main: Boolean = false, bare: Boolean = false, enabled: Boolean = true, fill: Color? = null, tint: Color? = null, onClick: () -> Unit) {
-    val back = fill?.let(::SolidColor) ?: when { main -> ui.grad; bare -> SolidColor(Color.Transparent); else -> SolidColor(ui.fill) }
+fun Round(icon: I, label: String, modifier: Modifier = Modifier, size: Dp = 48.dp, main: Boolean = false, bare: Boolean = false, enabled: Boolean = true, fill: Color? = null, tint: Color? = null, onClick: () -> Unit) {
+    val back = fill?.let(::SolidColor) ?: when { main -> ui.primary; bare -> SolidColor(Color.Transparent); else -> SolidColor(ui.fill) }
     Box(modifier.size(size).alpha(if (enabled) 1f else .42f).press(enabled, deep = .9f) { onClick() }.then(if (main && fill == null) Modifier.glow(ui, ui.accent) else Modifier)
         .pill(ui, back).semantics { contentDescription = label }, Alignment.Center) {
         Morph(icon, size * .5f, tint ?: if (main) ui.onAccent else ui.ink)
@@ -340,7 +340,7 @@ fun Round(icon: I, label: String, modifier: Modifier = Modifier, size: Dp = 44.d
 fun Chip(text: String, modifier: Modifier = Modifier, icon: I? = null, on: Boolean = false, enabled: Boolean = true, fill: Color? = null, font: FontFamily? = null, onClick: () -> Unit) {
     val back by animateColorAsState(if (on) ui.accent else fill ?: ui.chip, ui.fade(), label = "chip")
     val ink = if (on) ui.onAccent else ui.ink
-    Row(modifier.alpha(if (enabled) 1f else .42f).press(enabled) { onClick() }.pill(ui, SolidColor(back)).heightIn(min = 38.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+    Row(modifier.alpha(if (enabled) 1f else .42f).press(enabled) { onClick() }.clip(RoundedCornerShape(ui.mid)).background(back).heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 6.dp),
         Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         if (icon != null) Sign(icon, 17.dp, ink)
         Words(text, ui.small.copy(fontWeight = FontWeight(500), fontFamily = font ?: ui.small.fontFamily), ink, Modifier.fit(), lines = 1)
@@ -350,7 +350,7 @@ fun Chip(text: String, modifier: Modifier = Modifier, icon: I? = null, on: Boole
 /** An icon on a soft square of its own colour. */
 @Composable
 fun Badge(icon: I, tone: Color = ui.accent, size: Dp = 38.dp, modifier: Modifier = Modifier) =
-    Box(modifier.size(size).clip(RoundedCornerShape(minOf(ui.mid, size * .34f))).background(tone.copy(alpha = if (ui.dark) .24f else .15f)), Alignment.Center) {
+    Box(modifier.size(size).clip(RoundedCornerShape(minOf(ui.mid, size * .25f))).background(tone.copy(alpha = if (ui.dark) .24f else .15f)), Alignment.Center) {
         Sign(icon, size * .56f, ui.inkOf(tone))
     }
 
@@ -364,7 +364,7 @@ fun Tick(done: Boolean, label: String, modifier: Modifier = Modifier, change: (B
         .semantics { contentDescription = label }) {
         val r = 13.dp.toPx(); val u = r / 12
         drawCircle(ui.accent.copy(alpha = .5f), r - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
-        if (full > 0f) drawCircle(ui.grad, r * full)
+        if (full > 0f) drawCircle(ui.primary, r * full)
         if (drawn > 0f) {
             val a = center + Offset(-5.2f, .6f) * u; val b = center + Offset(-1.6f, 4.2f) * u; val c = center + Offset(5.6f, -3.8f) * u
             val line = Path().apply { moveTo(a.x, a.y); val one = minOf(1f, drawn * 2.5f); lineTo(a.x + (b.x - a.x) * one, a.y + (b.y - a.y) * one)
@@ -403,7 +403,7 @@ fun Toggle(on: Boolean, label: String, enabled: Boolean = true, change: (Boolean
     Canvas(Modifier.size(50.dp, 30.dp).alpha(if (enabled) 1f else .42f).toggleable(on, remember { MutableInteractionSource() }, null, enabled, Role.Switch) { tick(); change(it) }.semantics { contentDescription = label }) {
         val round = CornerRadius(size.height / 2)
         if (lit < 1f) drawRoundRect(ui.fillMore, cornerRadius = round)
-        drawRoundRect(ui.grad, cornerRadius = round, alpha = lit)
+        drawRoundRect(ui.primary, cornerRadius = round, alpha = lit)
         val r = size.height / 2 - 2.5.dp.toPx(); val x = size.height / 2 + (size.width - size.height) * at
         drawIntoCanvas { it.drawCircle(Offset(x, size.height / 2 + 1.dp.toPx()), r, softPaint(.28f, 3.dp.toPx())) }
         drawCircle(Color.White, r, Offset(x, size.height / 2))

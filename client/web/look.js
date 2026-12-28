@@ -1,16 +1,17 @@
 // How the window looks: every choice, the ready-made themes, and putting them on the page.
 import { design, h, on, put, state, tell } from "./kit.js";
 
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 export const DEFAULTS = {
-  mode: "light", accent: "#0a7aff", tint: "#a9d4ff", tintAmount: 50,
-  back: "glow", picture: "", blur: 24, veil: 45, glass: 30, shadow: 50, lines: false,
-  font: "Segoe UI Variable", size: 15, weight: "normal", round: 20, room: "normal", change: "fade", motion: matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "smooth",
+  mode: "light", accent: "#106553", tint: "#b9dfcf", tintAmount: 50,
+  back: "plain", picture: "", blur: 24, veil: 45, glass: 10, shadow: 20, lines: true,
+  font: "Segoe UI Variable", size: 15, weight: "normal", round: 14, room: "normal", change: "fade", motion: reduced.matches ? "off" : "smooth",
   side: "left", sideStyle: "full", sideWidth: 232, sideFloat: true, sideFace: true, sideNext: true, sideChibi: true, counts: true,
   pages: ["home", "chat", "calendar", "notes", "characters", "pictures"], hidden: [],
   buttons: "windows", top: false, opacity: 100, start: "home",
   hero: "medium", heroPicture: "", heroSpot: 28, heroAsk: true, hello: "", framePicture: "",
   widgets: [["today", 1], ["alarm", 1], ["reminders", 1], ["month", 1], ["quick", 2], ["focus", 1], ["memories", 1]],
-  bubble: "soft", mine: "", hers: "", bubbleRound: 18, chatSize: 15, chatWidth: 760, faces: true, times: true, chatSide: true, chatPicture: "", enterSends: true,
+  bubble: "soft", mine: "", hers: "", bubbleRound: 14, chatSize: 15, chatWidth: 760, faces: true, times: true, chatSide: true, chatPicture: "", enterSends: true,
   weekStart: 1, clock24: !Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12, view: "week", hourHeight: 52, weekends: true, dayStart: 8, solidEvents: false, calendarSide: true, hideKinds: [],
   gallery: "medium",
   colors: { Personal: "#d9668b", Class: "#3b82f0", Work: "#9a6bdc", Gym: "#34b36a", Other: "#e6982e" },
@@ -34,7 +35,7 @@ let saving = 0, fade = null;
 export function setLook(changes, { gently = false } = {}) {
   const change = () => { Object.assign(look, changes); wear(); put({ look }); };
   fade?.skipTransition();
-  if (gently && look.motion !== "off" && document.visibilityState === "visible") {
+  if (gently && !reduced.matches && look.motion !== "off" && document.visibilityState === "visible") {
     root.classList.add("changing");  // the whole window fades from the old look to the new one
     const mine = fade = document.startViewTransition(change);
     mine.ready.catch(() => {});  // the next one came first: nothing to complain about
@@ -52,10 +53,11 @@ export function startLook(saved) {
 }
 
 function wear() {
-  const pace = { off: 0, quick: 0.6, smooth: 1, bouncy: 1.15 }[look.motion], picture = look.back === "picture" && pickPicture(look.picture);
+  const motion = reduced.matches ? "off" : look.motion;
+  const pace = { off: 0, quick: 0.6, smooth: 1, bouncy: 1.15 }[motion], picture = look.back === "picture" && pickPicture(look.picture);
   Object.assign(root.dataset, {
     mode: isDark() ? "dark" : "light", back: look.back === "picture" && !picture ? "glow" : look.back, side: look.side, rail: narrow.matches ? "slim" : look.sideStyle,
-    float: look.sideFloat, buttons: look.buttons, bubble: look.bubble, motion: look.motion, pages: look.change, lines: look.lines, events: look.solidEvents ? "solid" : "soft",
+    float: look.sideFloat, buttons: look.buttons, bubble: look.bubble, motion, pages: look.change, lines: look.lines, events: look.solidEvents ? "solid" : "soft",
     sideFace: look.sideFace, sideNext: look.sideNext, sideChibi: look.sideChibi,
   });
   for (const [name, value] of Object.entries({
@@ -89,6 +91,7 @@ function tellColors() {
   told = JSON.stringify(colors);
 }
 
+reduced.addEventListener("change", wear);
 narrow.addEventListener("change", wear);
 night.addEventListener("change", () => look.mode === "auto" && setLook({}, { gently: true }));
 on("pictures", () => state.look && wear());

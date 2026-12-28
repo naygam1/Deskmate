@@ -11,8 +11,8 @@ android {
         applicationId = "deskmate.phone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     // Android runs a debuggable app much slower, animations most of all. The key stays the debug one, so a new version installs over the last one.

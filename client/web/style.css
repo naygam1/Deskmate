@@ -8,7 +8,7 @@
   --page: color-mix(in oklab, var(--tint) calc(var(--tint-share) * .42), var(--base));  /* chosen: tint, tint-share */
   --card-plain: color-mix(in oklab, var(--tint) calc(var(--tint-share) * .07), #fff);
   --haze: var(--tint);  /* what the glow behind everything is made of */
-  --ink: #1d1d1f; --ink-soft: #62626a; --ink-faint: #82828b;
+  --ink: #172823; --ink-soft: #50615b; --ink-faint: #5c6b65;
   --shadow: oklch(from var(--tint) .32 min(c, .1) h); --wash: var(--shadow);  /* shadows, lines and fills take a little of the tint: never dirty grey */
   --line: color-mix(in srgb, var(--wash) 13%, transparent); --fill: color-mix(in srgb, var(--wash) 6.5%, transparent); --fill-more: color-mix(in srgb, var(--wash) 14%, transparent);
   --shine: rgb(255 255 255 / .85);
@@ -18,15 +18,15 @@
 
   /* the colour the accent melts into: warm ones turn towards pink and violet, cool ones the other way round */
   --partner: oklch(from var(--accent) calc(l + .05) c calc(h - 34 + 68 * clamp(0, (h - 118) * 1000, 1) * clamp(0, (325 - h) * 1000, 1)));
-  --grad: linear-gradient(135deg, var(--accent), var(--partner));
-  --here: linear-gradient(100deg, color-mix(in oklab, var(--accent) 19%, transparent), color-mix(in oklab, var(--partner) 11%, transparent));  /* behind the page you are on */
+  --grad: var(--accent);
   --tinted: color-mix(in oklab, var(--accent) 7%, var(--card-plain));
-  --glow: 0 6px 18px -6px color-mix(in srgb, var(--accent) 62%, transparent);
-  --on-accent: oklch(from var(--accent) clamp(.16, (.71 - l) * 1000, 1) 0 0);
+  --glow: 0 2px 5px rgb(from var(--shadow) r g b / calc(.18 * var(--shade)));
+  /* Relative XYZ gives the background luminance in y. Choose white below .18 and black above. */
+  --on-accent: color(from var(--accent) xyz-d65 clamp(0, (.18 - y) * 1000, .9505) clamp(0, (.18 - y) * 1000, 1) clamp(0, (.18 - y) * 1000, 1.089));
   --accent-soft: color-mix(in oklab, var(--accent) 13%, transparent);
   --card: color-mix(in srgb, var(--card-plain) calc(var(--glass) * 100%), transparent);  /* chosen: glass */
   --float: color-mix(in srgb, var(--card-plain) 84%, transparent);
-  --lift: 0 1px 2px rgb(from var(--shadow) r g b / calc(.06 * var(--shade))), 0 12px 30px -10px rgb(from var(--shadow) r g b / calc(.15 * var(--shade)));  /* chosen: shade */
+  --lift: 0 1px 2px rgb(from var(--shadow) r g b / calc(.06 * var(--shade))), 0 5px 12px -5px rgb(from var(--shadow) r g b / calc(.15 * var(--shade)));  /* chosen: shade */
   --high: 0 0 0 .5px rgb(from var(--shadow) r g b / .16), 0 6px 18px -4px rgb(from var(--shadow) r g b / .14), 0 24px 60px -12px rgb(from var(--shadow) r g b / .34);
   --r: var(--round); --r-mid: calc(var(--round) * .7); --r-low: calc(var(--round) * .46);   /* chosen: round */
   --gap: calc(1rem * var(--room));                                                        /* chosen: room */
@@ -39,12 +39,11 @@
 :root[data-back=plain] { --page: color-mix(in oklab, var(--tint) calc(var(--tint-share) * .6), var(--base)); }
 :root[data-mode=dark] {
   color-scheme: dark;
-  --base: #161618;
+  --base: #151b19;
   --haze: oklch(from var(--tint) min(l, .5) min(c * 1.9, max(c, .13)) h);  /* deep, where the tint itself would look like milk */
   --page: color-mix(in oklab, var(--haze) calc(var(--tint-share) * .34), var(--base));
-  --card-plain: color-mix(in oklab, var(--haze) calc(var(--tint-share) * .2), #252528);
-  --here: linear-gradient(100deg, color-mix(in oklab, var(--accent) 34%, transparent), color-mix(in oklab, var(--partner) 18%, transparent));
-  --ink: #f5f5f7; --ink-soft: #b0b1b9; --ink-faint: #93939c;
+  --card-plain: color-mix(in oklab, var(--haze) calc(var(--tint-share) * .2), #242c29);
+  --ink: #f5f5f7; --ink-soft: #b0b1b9; --ink-faint: #acb7b4;
   --shadow: #000; --wash: oklch(from var(--tint) .93 min(c, .045) h); --shine: rgb(255 255 255 / .1);
   --line: color-mix(in srgb, var(--wash) 11%, transparent); --fill: color-mix(in srgb, var(--wash) 8%, transparent); --fill-more: color-mix(in srgb, var(--wash) 17%, transparent);
   --accent: oklch(from var(--pick) max(l, .6) c h);
@@ -53,7 +52,7 @@
   --bad: #ff6f7d; --amber: #ffbe4a; --green: #45d08a; --blue: #6aa8ff; --violet: #b294ff;
   --tinted: color-mix(in oklab, var(--accent) 12%, var(--card-plain));
 }
-:root[data-mode=dark][data-back=plain] { --page: color-mix(in oklab, var(--tint) var(--tint-share), var(--base)); }
+:root[data-mode=dark][data-back=plain] { --page: color-mix(in oklab, var(--haze) var(--tint-share), var(--base)); }
 
 /* -- every element -------------------------------------------------------------------------------------- */
 * { box-sizing: border-box; margin: 0; }
@@ -66,10 +65,10 @@ button, input, select, textarea, summary { font: inherit; color: inherit; border
 button { display: inline-flex; align-items: center; transition: background var(--fast), color var(--fast), opacity var(--fast), scale var(--calm) var(--spring), box-shadow var(--fast), filter var(--fast); }
 button:active:not(:disabled) { scale: .96; transition-duration: var(--fast); }
 :disabled { opacity: .42; }
-:focus-visible { outline: 3px solid color-mix(in oklab, var(--accent) 45%, transparent); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 img { display: block; -webkit-user-drag: none; }
 b, h1, h2, h3 { font-weight: 620; }
-h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.025em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+h1 { font-size: 1.78rem; font-weight: 720; letter-spacing: -.035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 h2 { font-size: 1.2rem; letter-spacing: -.015em; }
 h3 { font-size: .86rem; color: var(--ink-soft); }
 small { font-size: .83rem; color: var(--ink-soft); }
@@ -85,7 +84,7 @@ kbd { font: inherit; font-size: .85rem; padding: .2rem .55rem; border-radius: .4
 ::-webkit-scrollbar-thumb:hover { background-color: var(--ink-faint); }
 
 /* -- controls ------------------------------------------------------------------------------------------------- */
-.btn { height: 2.25rem; padding: 0 1.05rem; gap: .45rem; border-radius: 3rem; background: var(--fill); white-space: nowrap; font-weight: 560; }
+.btn { height: 2.25rem; padding: 0 1.05rem; gap: .45rem; border-radius: var(--r-mid); background: var(--fill); white-space: nowrap; font-weight: 560; }
 .btn:hover { background: var(--fill-more); }
 .btn.soft { background: var(--accent-soft); color: var(--accent-ink); }
 .btn.soft:hover { background: color-mix(in oklab, var(--accent) 23%, transparent); }
@@ -93,12 +92,12 @@ kbd { font: inherit; font-size: .85rem; padding: .2rem .55rem; border-radius: .4
 .round { width: 2.15rem; height: 2.15rem; border-radius: 50%; justify-content: center; flex: none; color: var(--ink-soft); }
 .round:hover { background: var(--fill); color: var(--ink); }
 .main:is(.btn, .round) { background: var(--grad); color: var(--on-accent); box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .28); }
-.main:is(.btn, .round):hover { background: var(--grad); filter: brightness(1.06) saturate(1.06); box-shadow: 0 10px 24px -7px color-mix(in srgb, var(--accent) 78%, transparent), inset 0 1px 0 rgb(255 255 255 / .28); }
+.main:is(.btn, .round):hover { background: var(--grad); filter: brightness(1.06) saturate(1.06); box-shadow: var(--glow), inset 0 1px 0 rgb(255 255 255 / .28); }
 .main:is(.btn, .round):disabled { box-shadow: none; filter: none; }
 .btn.bad { color: var(--bad); }
 .btn.bad:hover, dialog .btn.bad { background: var(--bad); color: #fff; }
 [data-mode=dark] .btn.bad:hover, [data-mode=dark] dialog .btn.bad { color: #1d1d1f; }
-.chip { height: 2.05rem; padding: 0 .9rem; gap: .4rem; border-radius: 2rem; background: color-mix(in oklab, var(--accent) 8%, transparent); white-space: nowrap; font-weight: 500; }
+.chip { height: 2.05rem; padding: 0 .9rem; gap: .4rem; border-radius: var(--r-mid); background: color-mix(in oklab, var(--accent) 8%, transparent); white-space: nowrap; font-weight: 500; }
 .chip:hover { background: color-mix(in oklab, var(--accent) 17%, transparent); }
 .chip[aria-pressed=true] { background: var(--grad); color: var(--on-accent); }
 .chips, .actions { display: flex; flex-wrap: wrap; gap: .45rem; }
@@ -175,7 +174,7 @@ input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; box-sha
 /* an icon with its own colour: --tone, or the accent */
 .badge { --tone: var(--accent); display: inline-grid; place-items: center; flex: none; width: 2.1rem; height: 2.1rem; border-radius: min(.7rem, var(--r-mid)); background: color-mix(in oklab, var(--tone) 15%, transparent); color: oklch(from var(--tone) min(l, .53) c h); }
 [data-mode=dark] .badge { background: color-mix(in oklab, var(--tone) 24%, transparent); color: oklch(from var(--tone) max(l, .8) c h); }
-.big-time { display: inline-flex; align-items: baseline; gap: .12em; font-size: 3.4rem; font-weight: 300; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.big-time { display: inline-flex; align-items: baseline; gap: .12em; font-size: 3.4rem; font-weight: 560; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .big-time small { font-size: .36em; font-weight: 500; letter-spacing: 0; color: inherit; opacity: .65; }
 .tick { position: relative; justify-content: center; flex: none; width: 1.55rem; height: 1.55rem; border-radius: 50%; color: transparent; box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 42%, var(--fill-more)); }
 .tick:hover { background: var(--accent-soft); }
@@ -269,7 +268,6 @@ body:has(.page.on .composer) #toasts { bottom: 6rem; }
 
 #app { position: fixed; inset: 0; display: flex; }
 #side { container: side / size; position: relative; display: flex; flex-direction: column; width: var(--side); flex: none; padding: .7rem .7rem .55rem; gap: .6rem; background: var(--card); z-index: 2; box-shadow: inset -1px 0 0 var(--line); }
-#side::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(22rem 13rem at 20% 0, color-mix(in oklab, var(--accent) 13%, transparent), transparent); pointer-events: none; }
 [data-side=right] #side { order: 2; box-shadow: inset 1px 0 0 var(--line); }
 [data-float=true] #side { margin: .65rem 0 .65rem .65rem; border-radius: var(--r); box-shadow: var(--lift), inset 0 0 0 .5px var(--shine); }
 [data-float=true][data-side=right] #side { margin: .65rem .65rem .65rem 0; }
@@ -285,7 +283,7 @@ body:has(.page.on .composer) #toasts { bottom: 6rem; }
 /* a thin ring around the face; it turns while it thinks */
 .halo { position: relative; flex: none; padding: 4px; }
 .halo .face { width: 2.8rem; height: 2.8rem; }
-.halo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 200deg, var(--accent), var(--partner), var(--accent)); mask: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)); }
+.halo::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(var(--accent-ink) 0deg 10deg, transparent 10deg 15deg); mask: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2px)); }
 .halo::after { content: ""; position: absolute; right: 1px; bottom: 1px; width: .8rem; height: .8rem; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2.5px var(--card-plain); transition: background var(--calm), scale var(--calm) var(--spring); }
 .who.bad .halo::before { background: var(--amber); }
 .who.bad .halo::after { background: var(--amber); }
@@ -307,8 +305,8 @@ nav button[aria-current=page] .icon { stroke-width: 2.1; fill: color-mix(in okla
 nav button:active:not(:disabled) { scale: 1; }
 nav button:active:not(:disabled) .icon { scale: .88; }
 nav .glow, nav::before { position: absolute; inset: 0 0 auto; translate: 0 calc(var(--n, 0) * var(--row)); transition: translate var(--slow) var(--spring), opacity var(--fast); }
-nav .glow { height: calc(var(--row) - 2px); margin-top: 1px; border-radius: var(--r-mid); background: var(--here); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 10%, transparent); }
-nav::before { content: ""; z-index: 1; width: .22rem; height: 1.15rem; margin: calc((var(--row) - 1.15rem) / 2) 0 0 .16rem; border-radius: 1rem; background: var(--grad); box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 65%, transparent); transition-duration: var(--calm), var(--fast); transition-timing-function: var(--ease); }
+nav .glow { height: calc(var(--row) - 2px); margin-top: 1px; border-radius: var(--r-mid); background: var(--accent-soft); }
+nav::before { content: ""; z-index: 1; width: .22rem; height: 1.15rem; margin: calc((var(--row) - 1.15rem) / 2) 0 0 .16rem; border-radius: 1rem; background: var(--accent-ink); transition-duration: var(--calm), var(--fast); transition-timing-function: var(--ease); }
 nav:not(:has([aria-current=page])) .glow, nav:not(:has([aria-current=page]))::before { opacity: 0; }
 nav:has(> :nth-child(2)[aria-current=page]) { --n: 1; } nav:has(> :nth-child(3)[aria-current=page]) { --n: 2; } nav:has(> :nth-child(4)[aria-current=page]) { --n: 3; }
 nav:has(> :nth-child(5)[aria-current=page]) { --n: 4; } nav:has(> :nth-child(6)[aria-current=page]) { --n: 5; } nav:has(> :nth-child(7)[aria-current=page]) { --n: 6; }
@@ -403,3 +401,11 @@ main { position: relative; flex: 1; min-width: 0; isolation: isolate; }
 ::view-transition { pointer-events: none; }
 ::view-transition-group(root) { animation-duration: calc(320ms * var(--pace)); }
 .changing, .changing * { transition: none !important; }
+
+[data-motion=off] *, [data-motion=off] *::before, [data-motion=off] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

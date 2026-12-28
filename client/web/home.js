@@ -80,13 +80,13 @@ function alarmRow(item) {
 const WIDGETS = {
   today: { name: "Today", icon: "calendar", needs: "plans look", link: ["Calendar", "calendar"], draw() {
     const all = (state.plans?.[today()] ?? []).filter(shown), left = all.filter(entry => entry.allDay || entry.end > minuteNow()), some = left.length > 5 ? 4 : 5;
-    if (!left.length) return empty("calendar", all.length ? "That was everything for today." : "Nothing planned today. Lucky you.");
+    if (!left.length) return empty("calendar", all.length ? "That was everything for today." : "Nothing planned today.");
     return [left.slice(0, some).map(entry => planRow(entry, today(), openEvent)), left.length > some && h("small.more", `and ${left.length - some} more`)];
   } },
   alarm: { name: "Alarms", icon: "alarm", needs: "alarms timers minute look", link: ["All", "notes"], draw(card) {
     const { items = [], next } = state.alarms ?? {}, timers = (state.timers ?? []).slice(0, 3);
     const others = items.filter(item => item.id !== next?.id).sort((a, b) => b.on - a.on || (a.on ? Date.parse(a.next) - Date.parse(b.next) : a.minute - b.minute));
-    if (!items.length && !timers.length) return empty("alarm", "No alarms. Bold of you.", h("button.btn.soft", { onclick: () => go("notes") }, "Set one"));
+    if (!items.length && !timers.length) return empty("alarm", "No alarms set.", h("button.btn.soft", { onclick: () => go("notes") }, "Set one"));
     card.alarms ??= h("div.rows.alarms");
     rows(card.alarms, [...next ? [{ ...next, big: true, away: away(next.next) }] : [], ...others.slice(0, timers.length ? 1 : next ? 2 : 4)], alarmRow);
     card.timers ??= h("div.rows.timers");
@@ -162,7 +162,7 @@ export function home() {
   talk.onclick = () => tell("talk");
   now.onclick = () => go("notes");
   hero.onpointermove = event => {  // the picture leans a little after the pointer
-    if (look.motion === "off") return;
+    if (!pace()) return;
     art.style.translate = `${(.5 - event.clientX / innerWidth) * 14}px ${(.5 - event.clientY / innerHeight) * 12}px`;
   };
   hero.onpointerleave = () => { art.style.translate = ""; };

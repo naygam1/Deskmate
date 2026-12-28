@@ -149,7 +149,7 @@ const PARTS = {
       strip("framePicture", "Picture widget", "", [["", "One each day"]]))]],
   chat: ["Chat & calendar", "chat", "green", "How messages and your days look.", () => [
     sample(), group("Messages", choose("bubble", "Style", [["soft", "Round"], ["tail", "With tail"], ["plain", "No bubble"], ["line", "Outline"]]),
-      shut("mine", "Your messages", "#0a7aff"), shut("hers", `Messages from ${me}`, "#ffffff"), slide("bubbleRound", "Roundness", { max: 26, unit: " px" }),
+      shut("mine", "Your messages", look.accent), shut("hers", `Messages from ${me}`, "#ffffff"), slide("bubbleRound", "Roundness", { max: 26, unit: " px" }),
       slide("chatSize", "Text size", { min: 12, max: 24, unit: " px" }), slide("chatWidth", "Width", { min: 480, max: 1400, step: 20, unit: " px" }), flip("faces", "Face beside messages"), flip("times", "Times"),
       flip("enterSends", "Enter sends", "Off: Enter starts a new line, Ctrl+Enter sends")),
     group("Beside the chat", flip("chatSide", "Picture beside it"), strip("chatPicture", "Which picture", "", [["", me]], () => look.chatSide)),

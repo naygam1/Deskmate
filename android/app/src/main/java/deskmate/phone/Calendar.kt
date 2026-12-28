@@ -305,7 +305,7 @@ private fun TimeGrid(days: List<LocalDate>, entries: Map<LocalDate, List<CalEntr
             if (days.size > 1) Row(Modifier.fillMaxWidth().padding(start = gutter, bottom = 4.dp)) {
                 for (d in days) Column(Modifier.weight(1f).press(label = "Show this day") { showDay(d) }.semantics(mergeDescendants = true) { contentDescription = d.format(LONG) + if (d == today) ", today" else "" }, Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
                     Words(d.short(), ui.tiny, if (d == today) ui.accentInk else ui.soft, lines = 1)
-                    Box(Modifier.size(34.dp).background(if (d == today) ui.grad else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
+                    Box(Modifier.size(34.dp).background(if (d == today) ui.primary else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
                         Words("${d.dayOfMonth}", ui.head.copy(fontFeatureSettings = "tnum"), if (d == today) ui.onAccent else ui.ink, Modifier.fit(), lines = 1)
                     }
                 }
@@ -362,7 +362,7 @@ private fun Days(month: LocalDate, chosen: LocalDate, today: LocalDate, marks: (
             for (d in week) {
                 val on = d == chosen
                 Column(Modifier.weight(1f).heightIn(min = 48.dp).press(role = Role.RadioButton, deep = .9f) { pick(d) }.semantics(mergeDescendants = true) { contentDescription = d.format(LONG) + if (d == today) ", today" else ""; selected = on }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(35.dp).background(if (on) ui.grad else SolidColor(if (d == today) ui.accentSoft else Color.Transparent), ui.pill), Alignment.Center) {
+                    Box(Modifier.size(35.dp).background(if (on) ui.primary else SolidColor(if (d == today) ui.accentSoft else Color.Transparent), ui.pill), Alignment.Center) {
                         Words("${d.dayOfMonth}", ui.body.copy(fontWeight = FontWeight(if (on || d == today) 650 else 440), fontFeatureSettings = "tnum"), when { on -> ui.onAccent; d == today -> ui.accentInk; d.month == month.month -> ui.ink; else -> ui.faint.copy(alpha = .6f) }, Modifier.fit(), lines = 1)
                     }
                     Row(Modifier.padding(top = 2.dp).height(6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { for (color in marks(d).take(4)) Box(Modifier.size(5.dp).background(color, CircleShape)) }
@@ -403,7 +403,7 @@ private fun MonthNames(month: LocalDate, days: List<LocalDate>, entries: Map<Loc
                     for (d in week) {
                         val plans = entries[d].orEmpty(); val room = if (plans.size > fits) fits - 1 else fits
                         Column(Modifier.width(wide).fillMaxHeight().press(deep = .95f) { showDay(d) }.semantics(mergeDescendants = true) { contentDescription = d.format(LONG) + ": " + plans.joinToString { it.row.optString("title") }.ifEmpty { "nothing" } }.padding(horizontal = 1.dp, vertical = 2.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-                            Box(Modifier.size(24.dp).background(if (d == today) ui.grad else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
+                            Box(Modifier.size(24.dp).background(if (d == today) ui.primary else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
                                 Words("${d.dayOfMonth}", ui.tiny.copy(fontWeight = FontWeight(650)), when { d == today -> ui.onAccent; d.month == month.month -> ui.ink; else -> ui.faint }, Modifier.fit(), lines = 1)
                             }
                             for (plan in plans.take(maxOf(0, room))) {
@@ -455,7 +455,7 @@ private fun Agenda(days: List<LocalDate>, entries: Map<LocalDate, List<CalEntry>
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.width(52.dp).padding(top = 6.dp).semantics(mergeDescendants = true) { contentDescription = day.format(LONG); heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Words(if (day == today) "Today" else day.short(), ui.tiny.copy(fontWeight = FontWeight(600)), if (day == today) ui.accentInk else ui.soft, Modifier.fit(), lines = 1)
-                    Box(Modifier.padding(top = 2.dp).size(40.dp).background(if (day == today) ui.grad else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
+                    Box(Modifier.padding(top = 2.dp).size(40.dp).background(if (day == today) ui.primary else SolidColor(Color.Transparent), ui.pill), Alignment.Center) {
                         Words("${day.dayOfMonth}", ui.big.copy(fontFeatureSettings = "tnum"), if (day == today) ui.onAccent else ui.ink, Modifier.fit(), lines = 1)
                     }
                     if (day.month != days.first().month) Words(day.month.getDisplayName(DateStyle.SHORT, Locale.getDefault()), ui.tiny, ui.soft, lines = 1)
@@ -603,7 +603,7 @@ private fun Weekdays(chosen: Set<Int>, change: (Set<Int>) -> Unit) {
         for (offset in 0..6) {
             val i = Math.floorMod(ui.look.weekStart + offset - 1, 7); val on = i in chosen
             Box(Modifier.weight(1f).heightIn(min = 48.dp).press(role = Role.Checkbox, deep = .9f) { change(if (on) chosen - i else chosen + i) }.semantics { contentDescription = DAYS[i]; selected = on }, Alignment.Center) {
-                val tone = if (on) ui.grad else SolidColor(ui.fill)
+                val tone = if (on) ui.primary else SolidColor(ui.fill)
                 Box(Modifier.size(40.dp).background(tone, CircleShape), Alignment.Center) { Words(DAYS[i].take(1), ui.small.copy(fontWeight = FontWeight(600)), if (on) ui.onAccent else ui.ink) }
             }
         }

@@ -1,9 +1,12 @@
 /* Characters: the cards, and the form for one. */
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: var(--gap); align-items: stretch; }
 .cast > .card { display: flex; flex-direction: column; gap: .35rem; padding: 0 1.1rem 1.1rem; overflow: hidden; }
-.cast > .chosen { box-shadow: var(--lift), 0 0 0 2px var(--accent); }
-.cast .face { display: grid; place-items: center; height: 13.5rem; margin: 0 -1.1rem .5rem; border-radius: 0; background: var(--accent-soft); color: var(--accent); overflow: hidden; }
-.cast .face img { width: 100%; height: 13.5rem; object-fit: cover; object-position: 50% 20%; transition: scale var(--slow) var(--ease); }
+.cast > .card.chosen { box-shadow: var(--lift), inset 0 0 0 2px var(--accent-ink); }
+.cast > .chosen .main:disabled { opacity: 1; background: var(--accent-soft); color: var(--accent-ink); }
+.cast h2 { overflow-wrap: anywhere; }
+.cast .face { display: grid; place-items: center; height: 13.5rem; margin: .8rem -.3rem .6rem; border-radius: var(--r-mid); background: var(--tinted); color: var(--accent); overflow: hidden; }
+.cast .face img { width: 100%; min-width: 0; height: 13.5rem; object-fit: cover; object-position: 50% 20%; transition: scale var(--slow) var(--ease); }
+.cast .face:focus-visible { outline-offset: 2px; }
 .cast .face:hover img { scale: 1.04; }
 .cast p { flex: 1; color: var(--ink-soft); font-size: .92rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .cast .actions { margin-top: .7rem; }

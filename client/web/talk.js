@@ -137,7 +137,7 @@ export function pill() {
   }
 
   on("talkLevel", () => {
-    const level = look.motion === "off" ? 0 : state.talkLevel;
+    const level = document.documentElement.dataset.motion === "off" ? 0 : state.talkLevel;
     face.style.setProperty("--level", level);
     if (!view.hidden) rings.forEach((ring, n) => setTimeout(() => { ring.style.scale = 1 + level * [.09, .17, .27][n]; }, n * 70));  // it spreads like a wave
   });
